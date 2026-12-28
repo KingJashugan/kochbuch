@@ -94,8 +94,8 @@ input[type=date],.eigen input{height:48px;border:1.5px solid var(--linie);border
 .eigen{display:flex;gap:10px;margin-top:14px}
 .eigen input{flex:1}
 .geplant li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--linie)}
-.geplant a{font-weight:600;text-underline-offset:3px}
-.geplant .portionen{gap:6px}.geplant output{min-width:3.4em;font-size:16px}
+.geplant a{overflow-wrap:anywhere;hyphens:auto;font-weight:600;text-underline-offset:3px}
+.geplant .portionen{gap:6px;flex:none}.geplant output{min-width:3.4em;font-size:16px}
 .geplant .rund{width:44px;height:44px}
 .aktionen{margin:18px 0 0}
 .verlauf li{display:grid;grid-template-columns:8em 1fr 44px;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--linie)}
