@@ -45,6 +45,10 @@ const portionsWahl = (r, n, kurz) => `<div class="portionen">
   <button class="rund" data-tat="portion" data-id="${r.id}" data-um="1" aria-label="${h(r.name)}: eine Portion mehr" ${n >= 20 ? 'disabled' : ''}>${PLUS}</button>
 </div>`;
 
+const zutatenBlock = (titel, zeilen, faktor) => (zeilen.length ? `<h2>${titel}</h2>
+  <ul class="zutaten">${zeilen.map((z) => `<li><b>${z.menge == null ? '' : mengenText(alsBedarf(z, faktor))}</b>
+    <span>${h(zutaten[z.zutat].name)}${z.hinweis ? ` <span class="klein">(${h(z.hinweis)})</span>` : ''}</span></li>`).join('')}</ul>` : '');
+
 /* ---------- Ansichten ---------- */
 
 function gerichteListe() {
@@ -97,11 +101,12 @@ function zeigeRezept(id) {
       ${weg ? `<p>Dieses Gericht ist gelöscht.</p><button class="knopf voll" data-tat="wiederherstellen" data-id="${r.id}">Wiederherstellen</button>`
     : `<div class="reihe">${portionsWahl(r, n)}
         <button class="knopf ${drauf ? '' : 'voll'}" data-tat="planen" data-id="${r.id}">${drauf ? 'Von der Einkaufsliste nehmen' : 'Auf die Einkaufsliste'}</button></div>`}
-      <h2>Zutaten</h2>
-      <ul class="zutaten">${r.zutaten.map((z) => `<li><b>${z.menge == null ? '' : mengenText(alsBedarf(z, n / r.portionen))}</b>
-        <span>${h(zutaten[z.zutat].name)}${z.hinweis ? ` <span class="klein">(${h(z.hinweis)})</span>` : ''}</span></li>`).join('')}</ul>
+      ${zutatenBlock('Extra einkaufen', r.zutaten.filter((z) => !zutaten[z.zutat].vorrat), n / r.portionen)}
+      ${zutatenBlock(Z.BASICS, r.zutaten.filter((z) => zutaten[z.zutat].vorrat), n / r.portionen)}
       ${r.schritte?.length ? `<h2>Zubereitung</h2><ol>${r.schritte.map((s) => `<li>${h(s)}</li>`).join('')}</ol>` : ''}
-      ${r.quelle ? `<h2>Zubereitung</h2><p>Die Kochschritte stehen im Original.</p><a class="knopf" href="${h(r.quelle.url)}" target="_blank" rel="noopener noreferrer">Bei ${h(r.quelle.name)} öffnen</a>` : ''}
+      ${r.quelle ? `<h2>Zubereitung</h2>${r.quelle.url
+    ? `<p>Die Kochschritte stehen im Original.</p><a class="knopf" href="${h(r.quelle.url)}" target="_blank" rel="noopener noreferrer">Bei ${h(r.quelle.name)} öffnen</a>`
+    : `<p>Die Kochschritte findest du in ${h(r.quelle.name)} unter „${h(r.name)}“.</p>`}` : ''}
       <section class="kochen"><h2>${r.zuletzt ? `Zuletzt gekocht ${vorText(r.zuletzt, heute())}` : 'Noch nie gekocht'}</h2>
         ${tage.length ? `<p class="klein">${r.wieOft}-mal gekocht: ${tage.slice(0, 5).map((t) => langesDatum(t, { day: 'numeric', month: 'numeric', year: 'numeric' })).join(', ')}${tage.length > 5 ? ' …' : ''}</p>` : ''}
         ${weg ? '' : `<form class="reihe" data-form="gekocht" data-id="${r.id}">
@@ -118,7 +123,7 @@ function zeigeEinkauf() {
     <span><span class="name">${h(e.name ?? e.text)}</span>${fuer}</span><span class="menge">${menge}</span></label>`;
   const gruppen = Z.gruppiere(liste);
   const vorrat = gruppen.at(-1)?.eintraege[0].vorrat ? gruppen.pop() : null;
-  const zeigeGruppe = (g) => `<h2>${h(g.titel)}</h2><div class="liste">${g.eintraege.map((e) =>
+  const zeigeGruppe = (g, hinweis = '') => `<h2>${h(g.titel)}</h2>${hinweis}<div class="liste">${g.eintraege.map((e) =>
     zeile(`data-haken="${e.id}"`, e, h(e.text), geplant.length > 1 ? `<small>${h(e.fuer.join(', '))}</small>` : '')).join('')}</div>`;
   const leer = !geplant.length && !zustand.eigene.length;
   const offen = Z.exportText(zustand, rezepte, zutaten);
@@ -130,20 +135,22 @@ function zeigeEinkauf() {
       ${leer ? '<p class="leer">Noch leer. Tippe bei einem Gericht auf das Plus, dann stehen hier alle Zutaten, zusammengefasst und nach Abteilung sortiert.</p><a class="knopf voll" href="#gerichte">Gerichte aussuchen</a>' : `
       <div class="reihe aktionen">${navigator.share ? `<button class="knopf voll" data-tat="teilen" ${offen ? '' : 'disabled'}>Liste teilen</button>` : ''}
         <button class="knopf ${navigator.share ? '' : 'voll'}" data-tat="kopieren" ${offen ? '' : 'disabled'}>Als Text kopieren</button></div>`}
-      ${gruppen.map(zeigeGruppe).join('')}
+      ${gruppen.map((g) => zeigeGruppe(g)).join('')}
       <h2>Außerdem</h2>
       <div class="liste">${zustand.eigene.map((e) => `<div class="eigenes">${zeile(`data-eigen="${e.id}"`, e)}
         <button class="zart" data-tat="eigenWeg" data-id="${e.id}" aria-label="${h(e.text)} löschen">${KREUZ}</button></div>`).join('')}</div>
       <form class="eigen" data-form="eigen"><input name="text" id="eigen" maxlength="80" placeholder="z. B. Spülmittel" aria-label="Weiterer Eintrag" autocomplete="off">
         <button class="knopf">Hinzufügen</button></form>
-      ${vorrat ? zeigeGruppe(vorrat) : ''}
+      ${vorrat ? zeigeGruppe(vorrat, '<p class="klein">Hake ab, was noch da ist. Der Rest kommt mit auf den Zettel.</p>') : ''}
       ${leer ? '' : '<p class="aktionen"><button class="knopf" data-tat="leeren">Ganze Liste leeren</button></p>'}
     </div>`;
 }
 
 function statusText(liste) {
   const offen = offeneAnzahl(liste);
-  return offen ? `${offen === 1 ? 'Noch 1 Sache' : `Noch ${offen} Sachen`} zu kaufen` : 'Alles im Wagen';
+  const basics = liste.filter((e) => e.vorrat && !e.erledigt).length;
+  const kaufen = offen ? `${offen === 1 ? 'Noch 1 Sache' : `Noch ${offen} Sachen`} zu kaufen` : 'Alles im Wagen';
+  return basics ? `${kaufen}, ${basics} ${basics === 1 ? 'Basic' : 'Basics'} zu prüfen` : kaufen;
 }
 const offeneAnzahl = (liste) =>
   liste.filter((e) => !e.erledigt && !e.vorrat).length + zustand.eigene.filter((e) => !e.erledigt).length;

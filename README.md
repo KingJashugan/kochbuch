@@ -7,7 +7,7 @@ Web-App für zwei: Gerichte aussuchen, daraus eine Einkaufsliste erstellen und f
 ## Was sie kann
 
 - **Gerichte:** Suche nach Gericht oder Zutat, Filter (neu, noch nie gekocht, lange nicht gekocht, schnell, vegetarisch, vegan), Sortierung, Portionen umrechnen, löschen und wiederherstellen
-- **Einkauf:** mehrere Gerichte zusammenfassen, nach Abteilung sortieren, abhaken, eigene Einträge, teilen oder als Text kopieren
+- **Einkauf:** mehrere Gerichte zusammenfassen, nach Abteilung sortieren, Basics getrennt prüfen, abhaken, eigene Einträge, teilen oder als Text kopieren
 - **Verlauf:** wann welches Gericht gekocht wurde, auch mit nachträglichem Datum
 - Funktioniert ohne Empfang und lässt sich auf den Startbildschirm legen
 

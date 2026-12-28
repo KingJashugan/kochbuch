@@ -95,11 +95,13 @@ export function einkaufsliste(z, rezepte, zutaten) {
       ABTEILUNGEN.indexOf(a.abteilung) - ABTEILUNGEN.indexOf(b.abteilung) || a.name.localeCompare(b.name, 'de'));
 }
 
-/** Überschriften in Laufreihenfolge; Vorräte stehen gesammelt am Ende. */
+export const BASICS = 'Basics: noch da?';
+
+/** Überschriften in Laufreihenfolge; Basics stehen gesammelt am Ende. */
 export function gruppiere(liste) {
   const gruppen = ABTEILUNGEN
     .map((titel) => ({ titel, eintraege: liste.filter((e) => !e.vorrat && e.abteilung === titel) }));
-  gruppen.push({ titel: 'Prüfen, ob da', eintraege: liste.filter((e) => e.vorrat) });
+  gruppen.push({ titel: BASICS, eintraege: liste.filter((e) => e.vorrat) });
   return gruppen.filter((g) => g.eintraege.length);
 }
 

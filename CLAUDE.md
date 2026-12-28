@@ -39,10 +39,11 @@ Das Repository ist öffentlich: keine Zugangsdaten, E-Mail-Adressen oder persön
   Ohne `menge` bedeutet "nach Geschmack".
 - Je Zutat möglichst immer dieselbe Einheit verwenden, weil Stück und Gramm nicht addiert werden.
 - Zutat: `name` (Mehrzahl, wie auf dem Einkaufszettel), `abteilung` (Liste in `js/rezepte.js`), `farbe` (für den Teller),
-  `vorrat: true` für Dinge, die meist im Schrank stehen.
+  `vorrat: true` für Basics, die man meist da hat (Zwiebeln, Knoblauch, Öl, Butter, Gewürze). Sie stehen im Rezept und auf der
+  Einkaufsliste getrennt unter "Basics: noch da?". Alles andere gilt als gezielter Einkauf für das Gericht.
 
 **Gerichte aus fremden Quellen (z. B. KptnCook):** nur Name, Zutaten, Mengen, Zeit und eigene Schlagworte übernehmen.
-`quelle: { "name": "KptnCook", "url": "https://..." }` setzen und `schritte` weglassen. Keine Originaltexte oder Fotos.
+`quelle: { "name": "KptnCook", "url": "https://..." }` setzen (`url` nur, wenn ein Link vorliegt) und `schritte` weglassen. Keine Originaltexte oder Fotos.
 
 ## Gericht löschen
 

@@ -40,8 +40,9 @@ export function pruefeDaten(rezepte, zutaten) {
     if (r.aufwand != null && !AUFWAND.includes(r.aufwand)) melde(`unbekannter aufwand "${r.aufwand}"`);
     if (!ERNAEHRUNG.includes(r.ernaehrung)) melde(`unbekannte ernaehrung "${r.ernaehrung}"`);
     if (!istDatum(r.hinzugefuegt ?? '')) melde('hinzugefuegt muss JJJJ-MM-TT sein');
-    if (r.quelle && !(r.quelle.name && /^https:\/\//.test(r.quelle.url ?? ''))) melde('quelle braucht name und https-Adresse');
-    if (r.quelle && r.schritte?.length) melde('Gerichte mit fremder quelle verlinken die Schritte, statt sie zu kopieren');
+    if (r.quelle && !r.quelle.name) melde('quelle braucht einen name');
+    if (r.quelle?.url != null && !/^https:\/\//.test(r.quelle.url)) melde('quelle.url muss mit https:// beginnen');
+    if (r.quelle && r.schritte?.length) melde('Gerichte mit fremder quelle verweisen auf die Schritte, statt sie zu kopieren');
     if (!r.zutaten?.length) melde('zutaten fehlen');
     for (const z of r.zutaten ?? []) {
       if (!Object.hasOwn(zutaten, z.zutat)) melde(`Zutat "${z.zutat}" fehlt in zutaten.json`);

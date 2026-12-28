@@ -85,12 +85,12 @@ test('Löschen blendet das Gericht aus, leert die Planung und behält den Verlau
   assert.equal(Z.istGeloescht(Z.stelleWiederHer(z, 'curry'), curry), false);
 });
 
-test('Export enthält nur Offenes, nach Abteilung, Vorräte zuletzt', () => {
+test('Export enthält nur Offenes, nach Abteilung, Basics zuletzt', () => {
   let z = Z.ergaenze(beide(), ' Spülmittel ', 'e');
   z = Z.hakeAb(z, liste(z).kokosmilch);
   assert.equal(Z.exportText(z, alle, zutaten),
     'Einkaufsliste\nFür: Curry (2 P.), Suppe (2 P.)\n\nObst & Gemüse\n- Tomaten: 500 g\n- Zwiebeln: 3 Stück\n\n'
-    + 'Außerdem\n- Spülmittel\n\nPrüfen, ob da\n- Salz: etwas');
+    + 'Außerdem\n- Spülmittel\n\nBasics: noch da?\n- Salz: etwas');
   assert.equal(Z.exportText(Z.leereListe(z), alle, zutaten), '');
 });
 

@@ -1,1 +1,28 @@
-[]
+[
+  {
+    "id": "manti-style-pasta",
+    "name": "Manti-Style Pasta",
+    "portionen": 2,
+    "zeit": 20,
+    "aufwand": "leicht",
+    "ernaehrung": "vegetarisch",
+    "tags": ["Pasta", "schnell"],
+    "hinzugefuegt": "2026-12-28",
+    "quelle": { "name": "KptnCook" },
+    "zutaten": [
+      { "zutat": "farfalle", "menge": 140, "einheit": "g" },
+      { "zutat": "veganes-hack", "menge": 250, "einheit": "g" },
+      { "zutat": "griechischer-joghurt", "menge": 160, "einheit": "g" },
+      { "zutat": "cherrytomate", "menge": 100, "einheit": "g" },
+      { "zutat": "petersilie", "menge": 10, "einheit": "g" },
+      { "zutat": "zwiebel", "menge": 0.5, "einheit": "Stück", "hinweis": "Gemüsezwiebel" },
+      { "zutat": "knoblauch", "menge": 1, "einheit": "Zehe" },
+      { "zutat": "butter", "menge": 40, "einheit": "g" },
+      { "zutat": "olivenoel", "menge": 1, "einheit": "EL" },
+      { "zutat": "paprikapulver", "menge": 3, "einheit": "TL", "hinweis": "edelsüß" },
+      { "zutat": "zwiebelgranulat", "menge": 1, "einheit": "TL" },
+      { "zutat": "salz" },
+      { "zutat": "pfeffer" }
+    ]
+  }
+]
