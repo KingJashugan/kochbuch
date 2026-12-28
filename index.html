@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kochbuch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Gerichte auswählen, Einkaufsliste erstellen, Verlauf behalten.">
+<meta name="theme-color" content="#ffc629" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#36142f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Kochbuch">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="ansicht" tabindex="-1"><p class="leer">Rezepte werden geladen …</p></main>
+<nav aria-label="Bereiche">
+  <a href="#gerichte">Gerichte</a>
+  <a href="#einkauf">Einkauf <span id="offen" hidden></span></a>
+  <a href="#verlauf">Verlauf</a>
+</nav>
+<div id="meldung" role="status" aria-live="polite"></div>
+<noscript>Diese App braucht JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
