@@ -1,26 +1,41 @@
-// Einzige Stelle, an der gespeichert wird. In Stufe 2 tritt hier Firestore an die Stelle von localStorage.
+// Kopie im Browser. "lokal" gilt ohne Anmeldung, "gemeinsam" ist der letzte bekannte Stand aus Firestore,
+// damit die App sofort etwas zeigt.
 import { bereinige } from './zustand.js';
 
-const SCHLUESSEL = 'kochbuch-v1';
+const SCHLUESSEL = { lokal: 'kochbuch-v1', gemeinsam: 'kochbuch-gemeinsam-v1' };
 
-export function laden() {
+export function hat(art) {
   try {
-    return bereinige(JSON.parse(localStorage.getItem(SCHLUESSEL)));
+    return localStorage.getItem(SCHLUESSEL[art]) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function laden(art) {
+  try {
+    return bereinige(JSON.parse(localStorage.getItem(SCHLUESSEL[art])));
   } catch {
     return bereinige(null);
   }
 }
 
 /** Liefert false, wenn der Browser das Speichern verweigert. */
-export function speichern(zustand) {
+export function speichern(art, zustand) {
   try {
-    localStorage.setItem(SCHLUESSEL, JSON.stringify(zustand));
+    localStorage.setItem(SCHLUESSEL[art], JSON.stringify(zustand));
     return true;
   } catch {
     return false;
   }
 }
 
-/** Meldet Änderungen aus einem anderen Tab. */
+export function vergiss(art) {
+  try {
+    localStorage.removeItem(SCHLUESSEL[art]);
+  } catch { /* nichts gespeichert, nichts zu löschen */ }
+}
+
+/** Meldet Änderungen am lokalen Stand aus einem anderen Tab. */
 export const beiAenderung = (rueckruf) =>
-  addEventListener('storage', (e) => { if (e.key === SCHLUESSEL || e.key === null) rueckruf(laden()); });
+  addEventListener('storage', (e) => { if (e.key === SCHLUESSEL.lokal) rueckruf(); });

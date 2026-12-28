@@ -35,6 +35,10 @@ header p{margin:8px 0 0;max-width:56ch}
 main>.leer{padding:40px 16px}
 .klein{font-size:14px;color:var(--leise)}
 
+.hinweis{background:var(--flaeche);border-radius:16px;padding:14px 18px 18px;margin-bottom:18px}
+.hinweis p{margin:0 0 12px;overflow-wrap:anywhere}
+.konto{margin-top:32px}
+.konto p{margin:0 0 12px;overflow-wrap:anywhere}
 .suche{display:flex;gap:10px;margin-top:18px}
 .suche input{flex:1;height:48px;padding:0 16px;border:0;border-radius:24px;background:var(--feld);color:var(--tinte)}
 .filter{display:flex;flex-wrap:wrap;gap:8px}

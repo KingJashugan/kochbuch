@@ -4,6 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "start": "python3 -m http.server 8080"
+    "start": "python3 -m http.server 8080",
+    "firebase-paket": "esbuild werkzeug/firebase-paket.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=vendor/firebase.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "firebase": "13.4.0"
   }
 }

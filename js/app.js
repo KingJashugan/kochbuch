@@ -3,6 +3,8 @@ import { alsBedarf, mengenText } from './mengen.js';
 import { FILTER, SORTIERUNG, mitVerlauf, waehleAus } from './rezepte.js';
 import * as Z from './zustand.js';
 import * as speicher from './speicher.js';
+import { ausKarten, gleicherZustand, unterschied, vereine, wendeAn } from './abgleich.js';
+import { verbinde } from './cloud.js';
 
 const $ = (auswahl) => document.querySelector(auswahl);
 const h = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -15,7 +17,14 @@ const KREUZ = symbol('M6 6l12 12M18 6L6 18');
 
 let rezepte = [];
 let zutaten = {};
-let zustand = speicher.laden();
+let art = speicher.hat('gemeinsam') ? 'gemeinsam' : 'lokal';
+let zustand = speicher.laden(art);
+let cloud = null;       // erst da, wenn Firebase geladen ist
+let bereit = false;     // erster gemeinsamer Stand ist angekommen
+let wartend = [];       // Änderungen, die davor gemacht wurden
+let nutzer = null;
+let gesperrt = false;   // angemeldet, aber laut Zugriffsregeln nicht freigegeben
+let unterwegs = false;  // noch nicht beim Server angekommen
 let suche = { suche: '', filter: [], sortierung: 'laengste' };
 let portionen = {}; // im Rezept eingestellt, aber noch nicht geplant
 
@@ -49,6 +58,16 @@ const zutatenBlock = (titel, zeilen, faktor) => (zeilen.length ? `<h2>${titel}</
   <ul class="zutaten">${zeilen.map((z) => `<li><b>${z.menge == null ? '' : mengenText(alsBedarf(z, faktor))}</b>
     <span>${h(zutaten[z.zutat].name)}${z.hinweis ? ` <span class="klein">(${h(z.hinweis)})</span>` : ''}</span></li>`).join('')}</ul>` : '');
 
+function verbindungsHinweis() {
+  if (gesperrt) {
+    return `<div class="hinweis"><p><b>${h(nutzer?.email ?? 'Dieses Konto')} hat noch keinen Zugriff.</b> Die Adresse muss in den Firestore-Regeln stehen.</p>
+      <div class="reihe"><button class="knopf" data-tat="erneut">Erneut versuchen</button><button class="knopf" data-tat="abmelden">Abmelden</button></div></div>`;
+  }
+  if (nutzer || art === 'gemeinsam') return '';
+  return `<div class="hinweis"><p>Verlauf und Einkaufsliste liegen nur auf diesem Gerät.</p>
+    <button class="knopf" data-tat="anmelden">Mit Google anmelden und teilen</button></div>`;
+}
+
 /* ---------- Ansichten ---------- */
 
 function gerichteListe() {
@@ -70,12 +89,12 @@ const geloeschteListe = () => (geloeschte().length ? `<details class="geloescht"
 function zeigeGerichte() {
   if (!sichtbar().length) {
     ansicht.innerHTML = `<header><h1>Was kochen wir?</h1></header>
-      <div class="inhalt"><p class="leer">Das Kochbuch ist noch leer. Neue Gerichte kommen über Claude dazu: Schick Zutaten und Mengen oder einen Screenshot, dann erscheinen sie hier.</p>${geloeschteListe()}</div>`;
+      <div class="inhalt">${verbindungsHinweis()}<p class="leer">Das Kochbuch ist noch leer. Neue Gerichte kommen über Claude dazu: Schick Zutaten und Mengen oder einen Screenshot, dann erscheinen sie hier.</p>${geloeschteListe()}</div>`;
     return;
   }
   ansicht.innerHTML = `<header><h1>Was kochen wir?</h1>
       <div class="suche"><input id="suche" type="search" placeholder="Gericht oder Zutat" aria-label="Gericht oder Zutat suchen" autocomplete="off" value="${h(suche.suche)}"></div></header>
-    <div class="inhalt">
+    <div class="inhalt">${verbindungsHinweis()}
       <div class="filter" role="group" aria-label="Filter">${Object.entries(FILTER).map(([id, [name]]) =>
         `<button data-tat="filter" data-id="${id}" aria-pressed="${suche.filter.includes(id)}">${name}</button>`).join('')}</div>
       <div class="sortierung"><span id="anzahl" class="klein"></span>
@@ -110,7 +129,7 @@ function zeigeRezept(id) {
       <section class="kochen"><h2>${r.zuletzt ? `Zuletzt gekocht ${vorText(r.zuletzt, heute())}` : 'Noch nie gekocht'}</h2>
         ${tage.length ? `<p class="klein">${r.wieOft}-mal gekocht: ${tage.slice(0, 5).map((t) => langesDatum(t, { day: 'numeric', month: 'numeric', year: 'numeric' })).join(', ')}${tage.length > 5 ? ' …' : ''}</p>` : ''}
         ${weg ? '' : `<form class="reihe" data-form="gekocht" data-id="${r.id}">
-          <input type="date" name="datum" aria-label="Gekocht am" required max="${heute()}" value="${heute()}">
+          <input type="date" id="datum" name="datum" aria-label="Gekocht am" required max="${heute()}" value="${heute()}">
           <button class="knopf">Als gekocht eintragen</button></form>`}</section>
       ${weg ? '' : `<p class="aktionen"><button class="knopf" data-tat="loeschen" data-id="${r.id}">Gericht löschen</button></p>`}
     </div>`;
@@ -129,7 +148,7 @@ function zeigeEinkauf() {
   const offen = Z.exportText(zustand, rezepte, zutaten);
 
   ansicht.innerHTML = `<header><h1>Einkaufsliste</h1>${leer ? '' : `<p>${statusText(liste)}</p>`}</header>
-    <div class="inhalt">
+    <div class="inhalt">${verbindungsHinweis()}
       ${geplant.length ? `<ul class="geplant">${geplant.map((r) =>
         `<li><a href="#rezept/${r.id}">${h(r.name)}</a>${portionsWahl(r, zustand.auswahl[r.id].portionen, true)}</li>`).join('')}</ul>` : ''}
       ${leer ? '<p class="leer">Noch leer. Tippe bei einem Gericht auf das Plus, dann stehen hier alle Zutaten, zusammengefasst und nach Abteilung sortiert.</p><a class="knopf voll" href="#gerichte">Gerichte aussuchen</a>' : `
@@ -161,12 +180,13 @@ function zeigeVerlauf() {
   const bekannt = (id) => rezepte.find((r) => r.id === id)?.name;
   const verschieden = new Set(eintraege.map((v) => v.rezept)).size;
   ansicht.innerHTML = `<header><h1>Verlauf</h1>${eintraege.length ? `<p>${eintraege.length}-mal gekocht, ${verschieden} ${verschieden === 1 ? 'Gericht' : 'verschiedene Gerichte'}</p>` : ''}</header>
-    <div class="inhalt">${[...monate].map(([monat, liste]) => `<h2>${langesDatum(`${monat}-01`, { month: 'long', year: 'numeric' })}</h2>
+    <div class="inhalt">${verbindungsHinweis()}${[...monate].map(([monat, liste]) => `<h2>${langesDatum(`${monat}-01`, { month: 'long', year: 'numeric' })}</h2>
       <ul class="verlauf">${liste.map((v) => `<li><span class="klein">${langesDatum(v.datum, { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
         ${bekannt(v.rezept) ? `<a href="#rezept/${h(v.rezept)}">${h(bekannt(v.rezept))}</a>` : `<span>${h(v.name ?? 'Gelöschtes Gericht')}</span>`}
         <button class="zart" data-tat="verlaufWeg" data-id="${h(v.id)}" aria-label="Eintrag vom ${langesDatum(v.datum)} löschen">${KREUZ}</button></li>`).join('')}</ul>`).join('')
       || '<p class="leer">Noch nichts eingetragen. Öffne ein Gericht und wähle „Als gekocht eintragen“. Auch ein früheres Datum ist möglich.</p>'}
-      <p class="klein aktionen">Verlauf und Einkaufsliste liegen bisher nur auf diesem Gerät.</p></div>`;
+      ${nutzer && !gesperrt ? `<div class="konto klein"><p>Gemeinsamer Stand, angemeldet als ${h(nutzer.email)}.${unterwegs ? ' Letzte Änderungen werden übertragen, sobald Empfang da ist.' : ''}</p>
+        <button class="knopf" data-tat="abmelden">Abmelden</button></div>` : ''}</div>`;
 }
 
 function gruppiereMonate(eintraege) {
@@ -180,6 +200,7 @@ function gruppiereMonate(eintraege) {
 
 /* ---------- Ablauf ---------- */
 
+let gezeichnet = '';
 const seite = () => location.hash.slice(1).split('/');
 
 function zeichne() {
@@ -191,12 +212,25 @@ function zeichne() {
     : f.dataset.eigen ? `[data-eigen="${f.dataset.eigen}"]`
     : f.dataset.tat ? `[data-tat="${f.dataset.tat}"]${f.dataset.id ? `[data-id="${f.dataset.id}"]` : ''}${f.dataset.um ? `[data-um="${f.dataset.um}"]` : ''}` : null);
 
+  // Kommt mitten im Tippen eine Änderung vom anderen Handy, darf die Eingabe nicht verschwinden.
+  const gleicheSeite = gezeichnet === location.hash;
+  gezeichnet = location.hash;
+  const eingaben = gleicheSeite ? [...ansicht.querySelectorAll('#eigen,#datum')].map((e) => [e.id, e.value]) : [];
+  const auswahl = f?.matches?.('#eigen,#suche') ? [f.selectionStart, f.selectionEnd] : null;
+  const aufgeklappt = gleicheSeite && !!ansicht.querySelector('details[open]');
+
   if (bereich === 'rezept') zeigeRezept(id);
   else if (bereich === 'einkauf') zeigeEinkauf();
   else if (bereich === 'verlauf') zeigeVerlauf();
   else zeigeGerichte();
 
-  if (merke) ansicht.querySelector(merke)?.focus({ preventScroll: true });
+  for (const [feld, wert] of eingaben) if ($(`#${feld}`)) $(`#${feld}`).value = wert;
+  if (aufgeklappt && $('details')) $('details').open = true;
+  if (merke) {
+    const ziel = ansicht.querySelector(merke);
+    ziel?.focus({ preventScroll: true });
+    if (auswahl) ziel?.setSelectionRange(...auswahl);
+  }
   const aktiv = bereich === 'einkauf' || bereich === 'verlauf' ? bereich : 'gerichte';
   for (const a of document.querySelectorAll('nav a')) {
     if (a.hash === `#${aktiv}`) a.setAttribute('aria-current', 'page');
@@ -215,14 +249,86 @@ function melde(text, rueckgaengig) {
   uhr = setTimeout(() => { $('#meldung').innerHTML = ''; }, 6000);
 }
 
-function aendere(neu, text) {
-  const vorher = zustand;
-  zustand = neu;
-  const gespeichert = speicher.speichern(zustand);
+function uebernimm(aenderungen) {
+  zustand = wendeAn(zustand, aenderungen);
+  const gespeichert = speicher.speichern(art, zustand);
+  if (art === 'gemeinsam' && aenderungen.length) {
+    if (bereit) uebertrage(aenderungen);
+    else wartend.push(...aenderungen);
+  }
   zeichne();
   if (!gespeichert) melde('Der Browser erlaubt kein Speichern. Änderungen gehen beim Schließen verloren.');
-  else if (text) melde(text, () => aendere(vorher));
+  return gespeichert;
 }
+
+function aendere(neu, text) {
+  // Rückgängig nimmt nur die eigene Änderung zurück, nicht was inzwischen vom anderen Handy kam.
+  const zurueck = unterschied(neu, zustand);
+  if (uebernimm(unterschied(zustand, neu)) && text) melde(text, () => uebernimm(zurueck));
+}
+
+/* ---------- Gemeinsamer Stand ---------- */
+
+function uebertrage(aenderungen) {
+  return cloud.schreibe(aenderungen).then(() => true, (fehler) => {
+    beiFehler(fehler.code);
+    return false;
+  });
+}
+
+function beiFehler(code) {
+  bereit = false;
+  if (code === 'permission-denied') gesperrt = true;
+  else melde(`Der gemeinsame Stand ist gerade nicht erreichbar (${code}).`);
+  zeichne();
+}
+
+function beiAnmeldung(neuerNutzer) {
+  nutzer = neuerNutzer;
+  gesperrt = false;
+  if (!nutzer && art === 'gemeinsam') {
+    speicher.vergiss('gemeinsam');
+    [art, bereit, wartend] = ['lokal', false, []];
+    zustand = speicher.laden('lokal');
+  }
+  zeichne();
+}
+
+function beiStand(karten, info) {
+  const vorher = zustand;
+  const wechsel = art !== 'gemeinsam' || !bereit || gesperrt
+    || (unterwegs !== info.unterwegs && seite()[0] === 'verlauf'); // nur dort steht der Übertragungshinweis
+  [art, bereit, gesperrt, unterwegs] = ['gemeinsam', true, false, info.unterwegs];
+  const nachholen = wartend;
+  wartend = [];
+  zustand = wendeAn(ausKarten(karten), nachholen);
+  speicher.speichern('gemeinsam', zustand);
+  if (wechsel || !gleicherZustand(vorher, zustand)) zeichne();
+  if (nachholen.length) uebertrage(nachholen);
+  if (info.vomServer && speicher.hat('lokal')) nimmLokalesMit();
+}
+
+/** Einmalig nach dem ersten Anmelden: was schon auf dem Gerät lag, wandert in den gemeinsamen Stand. */
+let nimmtMit = false;
+async function nimmLokalesMit() {
+  if (nimmtMit) return;
+  nimmtMit = true;
+  const dazu = vereine(zustand, speicher.laden('lokal'));
+  let angekommen = true;
+  if (dazu.length) {
+    zustand = wendeAn(zustand, dazu);
+    speicher.speichern('gemeinsam', zustand);
+    zeichne();
+    angekommen = await uebertrage(dazu);
+  }
+  if (angekommen) speicher.vergiss('lokal');
+  nimmtMit = false;
+}
+
+const ANMELDEFEHLER = {
+  'auth/popup-blocked': 'Der Browser hat das Anmeldefenster blockiert. Bitte Pop-ups für diese Seite erlauben.',
+  'auth/network-request-failed': 'Keine Verbindung. Bitte später noch einmal anmelden.',
+};
 
 async function kopiere(text) {
   try {
@@ -234,6 +340,25 @@ async function kopiere(text) {
 }
 
 const taten = {
+  async anmelden() {
+    if (!cloud) return melde('Die Anmeldung lädt noch. Bitte gleich noch einmal tippen.');
+    try {
+      await cloud.anmelden();
+    } catch ({ code }) {
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      melde(ANMELDEFEHLER[code] ?? `Die Anmeldung hat nicht geklappt (${code}).`);
+    }
+  },
+  erneut() {
+    gesperrt = false;
+    zeichne();
+    cloud.hoereZu();
+  },
+  async abmelden() {
+    if (!navigator.onLine) return melde('Abmelden geht nur mit Verbindung, damit nichts verloren geht.');
+    await cloud.abmelden({ warten: !gesperrt });
+    location.reload();
+  },
   filter({ id }) {
     suche.filter = suche.filter.includes(id) ? suche.filter.filter((f) => f !== id) : [...suche.filter, id];
     zeichne();
@@ -293,6 +418,7 @@ ansicht.addEventListener('submit', (e) => {
   e.preventDefault();
   const daten = new FormData(e.target);
   if (e.target.dataset.form === 'eigen') {
+    e.target.reset(); // sonst stellt zeichne() den eben abgeschickten Text wieder her
     aendere(Z.ergaenze(zustand, daten.get('text'), neueId()));
     $('#eigen').focus();
     return;
@@ -306,12 +432,17 @@ ansicht.addEventListener('submit', (e) => {
 });
 
 addEventListener('hashchange', () => { zeichne(); scrollTo(0, 0); ansicht.focus({ preventScroll: true }); });
-speicher.beiAenderung((neu) => { zustand = neu; if (rezepte.length) zeichne(); });
+speicher.beiAenderung(() => {
+  if (art !== 'lokal') return;
+  zustand = speicher.laden('lokal');
+  if (geladen) zeichne();
+});
 
 // Bleibt die App über Nacht offen, müssen "heute" und "vor x Tagen" neu gerechnet werden.
+let geladen = false;
 let gezeichnetAm = heute();
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && rezepte.length && gezeichnetAm !== heute()) { gezeichnetAm = heute(); zeichne(); }
+  if (!document.hidden && geladen && gezeichnetAm !== heute()) { gezeichnetAm = heute(); zeichne(); }
 });
 
 async function start() {
@@ -322,10 +453,14 @@ async function start() {
       return antwort.json();
     };
     [rezepte, zutaten] = await Promise.all([lies('rezepte.json'), lies('zutaten.json')]);
+    geladen = true;
     zeichne();
   } catch (fehler) {
     console.error(fehler);
     ansicht.innerHTML = '<header><h1>Kochbuch</h1></header><div class="inhalt"><p class="leer">Die Rezepte konnten nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.</p></div>';
+  }
+  if (geladen) {
+    verbinde({ beiAnmeldung, beiStand, beiFehler }).then((c) => { cloud = c; }, console.error);
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
 }
