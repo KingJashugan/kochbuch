@@ -4,17 +4,21 @@ import { ABTEILUNGEN } from './rezepte.js';
 import { addiere, alsBedarf, deckt, mengenText, ziehAb } from './mengen.js';
 
 export const LEER = Object.freeze({
-  verlauf: [],   // [{ id, rezept, datum }]
+  verlauf: [],   // [{ id, rezept, datum, name }]      name bleibt lesbar, wenn das Gericht wegfällt
   auswahl: {},   // { rezeptId: { portionen, seit } }  Gerichte auf der Einkaufsliste
   gekauft: {},   // { zutatId: { Größenart: Menge } }  was beim Abhaken gebraucht wurde
   eigene: [],    // [{ id, text, erledigt }]           freie Einträge
+  geloescht: {}, // { rezeptId: datum }                in der App gelöschte Gerichte
 });
 
 export function bereinige(roh) {
   const objekt = (w) => (w && typeof w === 'object' && !Array.isArray(w) ? w : {});
   const liste = (w) => (Array.isArray(w) ? w : []);
   const r = objekt(roh);
-  return { verlauf: liste(r.verlauf), auswahl: objekt(r.auswahl), gekauft: objekt(r.gekauft), eigene: liste(r.eigene) };
+  return {
+    verlauf: liste(r.verlauf), auswahl: objekt(r.auswahl), gekauft: objekt(r.gekauft),
+    eigene: liste(r.eigene), geloescht: objekt(r.geloescht),
+  };
 }
 
 const ohne = (objekt, schluessel) => {
@@ -28,6 +32,18 @@ export const setzePortionen = (z, rezept, portionen, heute) => ({
 });
 
 export const nimmVonListe = (z, rezept) => ({ ...z, auswahl: ohne(z.auswahl, rezept) });
+
+/**
+ * Das Rezeptbuch liegt als Datei auf GitHub und kann von der App aus nicht geändert werden.
+ * Löschen heißt deshalb: ausblenden und von der Einkaufsliste nehmen. Der Verlauf bleibt.
+ */
+export const loescheRezept = (z, rezept, heute) =>
+  ({ ...nimmVonListe(z, rezept), geloescht: { ...z.geloescht, [rezept]: heute } });
+export const stelleWiederHer = (z, rezept) => ({ ...z, geloescht: ohne(z.geloescht, rezept) });
+
+/** Ein nach dem Löschen neu hinzugefügtes Gericht ist wieder sichtbar. */
+export const istGeloescht = (z, rezept) =>
+  Object.hasOwn(z.geloescht, rezept.id) && !(rezept.hinzugefuegt > z.geloescht[rezept.id]);
 
 export function bedarfVon(rezept, portionen) {
   const bedarf = {};
@@ -43,7 +59,7 @@ export function bedarfVon(rezept, portionen) {
  */
 export function gekocht(z, rezept, datum, id) {
   if (z.verlauf.some((v) => v.rezept === rezept.id && v.datum === datum)) return z;
-  const neu = { ...z, verlauf: [...z.verlauf, { id, rezept: rezept.id, datum }] };
+  const neu = { ...z, verlauf: [...z.verlauf, { id, rezept: rezept.id, datum, name: rezept.name }] };
   const geplant = z.auswahl[rezept.id];
   if (!geplant || datum < geplant.seit) return neu; // Nachtrag aus der Zeit vor der Planung
   const gekauft = { ...z.gekauft };

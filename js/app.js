@@ -20,8 +20,9 @@ let suche = { suche: '', filter: [], sortierung: 'laengste' };
 let portionen = {}; // im Rezept eingestellt, aber noch nicht geplant
 
 const ansicht = $('#ansicht');
-const alle = () => mitVerlauf(rezepte, zustand.verlauf, heute());
-const finde = (id) => alle().find((r) => r.id === id);
+const sichtbar = () => rezepte.filter((r) => !Z.istGeloescht(zustand, r));
+const geloeschte = () => rezepte.filter((r) => Z.istGeloescht(zustand, r));
+const finde = (id) => mitVerlauf(rezepte, zustand.verlauf, heute()).find((r) => r.id === id);
 const portionenVon = (r) => zustand.auswahl[r.id]?.portionen ?? portionen[r.id] ?? r.portionen;
 
 /* ---------- Bausteine ---------- */
@@ -47,7 +48,7 @@ const portionsWahl = (r, n, kurz) => `<div class="portionen">
 /* ---------- Ansichten ---------- */
 
 function gerichteListe() {
-  const treffer = waehleAus(alle(), zutaten, suche);
+  const treffer = waehleAus(mitVerlauf(sichtbar(), zustand.verlauf, heute()), zutaten, suche);
   $('#anzahl').textContent = treffer.length === 1 ? '1 Gericht' : `${treffer.length} Gerichte`;
   $('#treffer').innerHTML = treffer.map((r) => {
     const drauf = !!zustand.auswahl[r.id];
@@ -58,7 +59,16 @@ function gerichteListe() {
   }).join('') || '<li class="leer">Kein Gericht passt zu dieser Auswahl. Nimm einen Filter heraus oder ändere die Suche.</li>';
 }
 
+const geloeschteListe = () => (geloeschte().length ? `<details class="geloescht"><summary>Gelöschte Gerichte (${geloeschte().length})</summary>
+  <ul>${geloeschte().map((r) => `<li><a href="#rezept/${r.id}">${h(r.name)}</a>
+    <button class="knopf" data-tat="wiederherstellen" data-id="${r.id}" aria-label="${h(r.name)} wiederherstellen">Wiederherstellen</button></li>`).join('')}</ul></details>` : '');
+
 function zeigeGerichte() {
+  if (!sichtbar().length) {
+    ansicht.innerHTML = `<header><h1>Was kochen wir?</h1></header>
+      <div class="inhalt"><p class="leer">Das Kochbuch ist noch leer. Neue Gerichte kommen über Claude dazu: Schick Zutaten und Mengen oder einen Screenshot, dann erscheinen sie hier.</p>${geloeschteListe()}</div>`;
+    return;
+  }
   ansicht.innerHTML = `<header><h1>Was kochen wir?</h1>
       <div class="suche"><input id="suche" type="search" placeholder="Gericht oder Zutat" aria-label="Gericht oder Zutat suchen" autocomplete="off" value="${h(suche.suche)}"></div></header>
     <div class="inhalt">
@@ -67,7 +77,7 @@ function zeigeGerichte() {
       <div class="sortierung"><span id="anzahl" class="klein"></span>
         <select id="sortierung" aria-label="Sortierung">${Object.entries(SORTIERUNG).map(([id, [name]]) =>
           `<option value="${id}" ${id === suche.sortierung ? 'selected' : ''}>${name}</option>`).join('')}</select></div>
-      <ul class="gerichte" id="treffer"></ul></div>`;
+      <ul class="gerichte" id="treffer"></ul>${geloeschteListe()}</div>`;
   gerichteListe();
 }
 
@@ -78,14 +88,15 @@ function zeigeRezept(id) {
     return;
   }
   const n = portionenVon(r);
+  const weg = Z.istGeloescht(zustand, r);
   const drauf = !!zustand.auswahl[r.id];
   const tage = zustand.verlauf.filter((v) => v.rezept === id).map((v) => v.datum).sort().reverse();
   ansicht.innerHTML = `<header><a class="zurueck" href="#gerichte">Alle Gerichte</a>
       <div class="rezeptkopf"><div><h1>${h(r.name)}</h1><p>${eckdaten(r)}${neuMarke(r)}</p></div>${teller(r, 'gross')}</div></header>
     <div class="inhalt">
-      ${r.beispiel ? '<p class="klein">Beispielgericht zum Ausprobieren</p>' : ''}
-      <div class="reihe">${portionsWahl(r, n)}
-        <button class="knopf ${drauf ? '' : 'voll'}" data-tat="planen" data-id="${r.id}">${drauf ? 'Von der Einkaufsliste nehmen' : 'Auf die Einkaufsliste'}</button></div>
+      ${weg ? `<p>Dieses Gericht ist gelöscht.</p><button class="knopf voll" data-tat="wiederherstellen" data-id="${r.id}">Wiederherstellen</button>`
+    : `<div class="reihe">${portionsWahl(r, n)}
+        <button class="knopf ${drauf ? '' : 'voll'}" data-tat="planen" data-id="${r.id}">${drauf ? 'Von der Einkaufsliste nehmen' : 'Auf die Einkaufsliste'}</button></div>`}
       <h2>Zutaten</h2>
       <ul class="zutaten">${r.zutaten.map((z) => `<li><b>${z.menge == null ? '' : mengenText(alsBedarf(z, n / r.portionen))}</b>
         <span>${h(zutaten[z.zutat].name)}${z.hinweis ? ` <span class="klein">(${h(z.hinweis)})</span>` : ''}</span></li>`).join('')}</ul>
@@ -93,9 +104,10 @@ function zeigeRezept(id) {
       ${r.quelle ? `<h2>Zubereitung</h2><p>Die Kochschritte stehen im Original.</p><a class="knopf" href="${h(r.quelle.url)}" target="_blank" rel="noopener noreferrer">Bei ${h(r.quelle.name)} öffnen</a>` : ''}
       <section class="kochen"><h2>${r.zuletzt ? `Zuletzt gekocht ${vorText(r.zuletzt, heute())}` : 'Noch nie gekocht'}</h2>
         ${tage.length ? `<p class="klein">${r.wieOft}-mal gekocht: ${tage.slice(0, 5).map((t) => langesDatum(t, { day: 'numeric', month: 'numeric', year: 'numeric' })).join(', ')}${tage.length > 5 ? ' …' : ''}</p>` : ''}
-        <form class="reihe" data-form="gekocht" data-id="${r.id}">
+        ${weg ? '' : `<form class="reihe" data-form="gekocht" data-id="${r.id}">
           <input type="date" name="datum" aria-label="Gekocht am" required max="${heute()}" value="${heute()}">
-          <button class="knopf">Als gekocht eintragen</button></form></section>
+          <button class="knopf">Als gekocht eintragen</button></form>`}</section>
+      ${weg ? '' : `<p class="aktionen"><button class="knopf" data-tat="loeschen" data-id="${r.id}">Gericht löschen</button></p>`}
     </div>`;
 }
 
@@ -139,12 +151,12 @@ const offeneAnzahl = (liste) =>
 function zeigeVerlauf() {
   const eintraege = [...zustand.verlauf].sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
   const monate = Map.groupBy ? Map.groupBy(eintraege, (v) => v.datum.slice(0, 7)) : gruppiereMonate(eintraege);
-  const name = (id) => rezepte.find((r) => r.id === id)?.name;
+  const bekannt = (id) => rezepte.find((r) => r.id === id)?.name;
   const verschieden = new Set(eintraege.map((v) => v.rezept)).size;
   ansicht.innerHTML = `<header><h1>Verlauf</h1>${eintraege.length ? `<p>${eintraege.length}-mal gekocht, ${verschieden} ${verschieden === 1 ? 'Gericht' : 'verschiedene Gerichte'}</p>` : ''}</header>
     <div class="inhalt">${[...monate].map(([monat, liste]) => `<h2>${langesDatum(`${monat}-01`, { month: 'long', year: 'numeric' })}</h2>
       <ul class="verlauf">${liste.map((v) => `<li><span class="klein">${langesDatum(v.datum, { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
-        ${name(v.rezept) ? `<a href="#rezept/${h(v.rezept)}">${h(name(v.rezept))}</a>` : '<span class="klein">Gelöschtes Gericht</span>'}
+        ${bekannt(v.rezept) ? `<a href="#rezept/${h(v.rezept)}">${h(bekannt(v.rezept))}</a>` : `<span>${h(v.name ?? 'Gelöschtes Gericht')}</span>`}
         <button class="zart" data-tat="verlaufWeg" data-id="${h(v.id)}" aria-label="Eintrag vom ${langesDatum(v.datum)} löschen">${KREUZ}</button></li>`).join('')}</ul>`).join('')
       || '<p class="leer">Noch nichts eingetragen. Öffne ein Gericht und wähle „Als gekocht eintragen“. Auch ein früheres Datum ist möglich.</p>'}
       <p class="klein aktionen">Verlauf und Einkaufsliste liegen bisher nur auf diesem Gerät.</p></div>`;
@@ -229,6 +241,14 @@ const taten = {
     portionen[id] = n;
     if (zustand.auswahl[id]) aendere(Z.setzePortionen(zustand, id, n, heute()));
     else zeichne();
+  },
+  loeschen({ id }) {
+    const { name } = finde(id);
+    location.hash = '#gerichte';
+    aendere(Z.loescheRezept(zustand, id, heute()), `${name} gelöscht`);
+  },
+  wiederherstellen({ id }) {
+    aendere(Z.stelleWiederHer(zustand, id), `${finde(id).name} ist wieder da`);
   },
   eigenWeg: ({ id }) => aendere(Z.loescheEigenen(zustand, id), 'Eintrag gelöscht'),
   verlaufWeg: ({ id }) => aendere(Z.loescheVerlauf(zustand, id), 'Eintrag gelöscht'),

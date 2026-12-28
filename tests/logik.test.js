@@ -73,6 +73,18 @@ test('Nachtrag aus der Vergangenheit lässt die Planung stehen; keine Doppeleint
   assert.equal(Z.gekocht(z, curry, '2026-12-01', '2').verlauf.length, 1);
 });
 
+test('Löschen blendet das Gericht aus, leert die Planung und behält den Verlauf', () => {
+  let z = Z.gekocht(beide(), curry, '2026-12-01', '1');
+  z = Z.loescheRezept(z, 'curry', HEUTE);
+  assert.equal(Z.istGeloescht(z, curry), true);
+  assert.equal(Z.istGeloescht(z, suppe), false);
+  assert.equal(z.auswahl.curry, undefined);
+  assert.equal(z.verlauf[0].name, 'Curry');
+  assert.equal(liste(z).kokosmilch, undefined);
+  assert.equal(Z.istGeloescht(z, { ...curry, hinzugefuegt: '2026-12-29' }), false);
+  assert.equal(Z.istGeloescht(Z.stelleWiederHer(z, 'curry'), curry), false);
+});
+
 test('Export enthält nur Offenes, nach Abteilung, Vorräte zuletzt', () => {
   let z = Z.ergaenze(beide(), ' Spülmittel ', 'e');
   z = Z.hakeAb(z, liste(z).kokosmilch);

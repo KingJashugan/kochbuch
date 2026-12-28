@@ -44,7 +44,11 @@ Das Repository ist öffentlich: keine Zugangsdaten, E-Mail-Adressen oder persön
 **Gerichte aus fremden Quellen (z. B. KptnCook):** nur Name, Zutaten, Mengen, Zeit und eigene Schlagworte übernehmen.
 `quelle: { "name": "KptnCook", "url": "https://..." }` setzen und `schritte` weglassen. Keine Originaltexte oder Fotos.
 
-Gerichte mit `"beispiel": true` sind Platzhalter und können weg, sobald echte Gerichte da sind.
+## Gericht löschen
+
+In der App wird ein Gericht nur ausgeblendet (`geloescht` in `js/zustand.js`), weil sie nicht ins Repository schreiben kann.
+Endgültig entfernt wird es hier: Eintrag aus `daten/rezepte.json` löschen, `npm test`. Zutaten bleiben stehen,
+und der Verlauf zeigt weiterhin den gespeicherten Namen.
 
 ## Code
 
