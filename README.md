@@ -11,11 +11,11 @@ Web-App für zwei: Gerichte aussuchen, daraus eine Einkaufsliste erstellen und f
 - **Verlauf:** wann welches Gericht gekocht wurde, auch mit nachträglichem Datum
 - Funktioniert ohne Empfang und lässt sich auf den Startbildschirm legen
 
-Ohne Anmeldung liegen Verlauf und Einkaufsliste nur auf dem Gerät. Nach der Anmeldung mit Google teilen sich beide Konten einen Stand (Firebase).
+Es gibt keine Anmeldung: Alle, die die App öffnen, sehen und ändern denselben Stand (Firebase).
 
-## Zugriff einrichten
+## Firebase einrichten
 
-Die Regeln aus `firestore.rules` in der Firebase Console unter Firestore → Rules einfügen, dort die beiden Adressen eintragen und veröffentlichen. Die echten Adressen gehören nicht in dieses öffentliche Repository.
+Den Inhalt von `firestore.rules` in der Firebase Console unter Firestore → Rules einfügen und veröffentlichen.
 
 ## Aufbau
 
@@ -26,7 +26,7 @@ Die Regeln aus `firestore.rules` in der Firebase Console unter Firestore → Rul
 | `js/zustand.js` | Einkaufsliste, Abhaken, Verlauf, Export |
 | `js/rezepte.js` | Datenprüfung, Filter, Sortierung |
 | `js/speicher.js` | Kopie im Browser |
-| `js/cloud.js`, `js/abgleich.js` | Anmeldung und gemeinsamer Stand über Firebase |
+| `js/cloud.js`, `js/abgleich.js` | gemeinsamer Stand über Firebase |
 | `vendor/firebase.js` | gebündelte Firebase-Bibliothek (Apache-2.0) |
 | `js/app.js` | Oberfläche |
 | `sw.js` | Betrieb ohne Empfang |
@@ -36,7 +36,7 @@ Kein Build-Schritt. `npm start` startet einen lokalen Server auf Port 8080, `npm
 ## Stufen
 
 1. Rezeptbuch, Einkaufsliste, Export, Verlauf (fertig)
-2. Firebase: Anmeldung und gemeinsamer Stand auf beiden Geräten (fertig)
+2. Firebase: gemeinsamer Stand auf beiden Geräten (fertig)
 3. Verdeckte Abstimmung mit Ausgleichsregel
 
 Schrift: Gabarito, SIL Open Font License (`fonts/LICENSE-Gabarito.txt`).

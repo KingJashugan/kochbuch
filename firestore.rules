@@ -1,16 +1,21 @@
 rules_version = '2';
 
-// Vorlage. In der Firebase Console die beiden Adressen eintragen (klein geschrieben) und veröffentlichen.
-// Dieses Repository ist öffentlich: Die echten Adressen hier NICHT einchecken.
+// Bewusst ohne Anmeldung: Wer die App öffnet, sieht und ändert denselben Stand.
+// Offen ist nur das eine Dokument der App, und nur in dem Aufbau, den sie benutzt.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /haushalt/{dokument} {
-      allow get, create, update: if request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in [
-          'erste-adresse@example.com',
-          'zweite-adresse@example.com'
-        ];
+    match /haushalt/stand {
+      allow get: if true;
+      allow create, update: if gueltig(request.resource.data);
+    }
+
+    function gueltig(d) {
+      return d.keys().hasOnly(['verlauf', 'auswahl', 'gekauft', 'eigene', 'geloescht'])
+        && karte(d, 'verlauf', 5000) && karte(d, 'auswahl', 100) && karte(d, 'gekauft', 500)
+        && karte(d, 'eigene', 200) && karte(d, 'geloescht', 1000);
+    }
+    function karte(d, feld, hoechstens) {
+      return d.get(feld, {}) is map && d.get(feld, {}).size() <= hoechstens;
     }
   }
 }

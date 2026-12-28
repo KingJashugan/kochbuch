@@ -22,8 +22,7 @@ let zustand = speicher.laden(art);
 let cloud = null;       // erst da, wenn Firebase geladen ist
 let bereit = false;     // erster gemeinsamer Stand ist angekommen
 let wartend = [];       // Änderungen, die davor gemacht wurden
-let nutzer = null;
-let gesperrt = false;   // angemeldet, aber laut Zugriffsregeln nicht freigegeben
+let gesperrt = false;   // Firestore-Regeln lassen den Zugriff nicht zu
 let unterwegs = false;  // noch nicht beim Server angekommen
 let suche = { suche: '', filter: [], sortierung: 'laengste' };
 let portionen = {}; // im Rezept eingestellt, aber noch nicht geplant
@@ -58,15 +57,8 @@ const zutatenBlock = (titel, zeilen, faktor) => (zeilen.length ? `<h2>${titel}</
   <ul class="zutaten">${zeilen.map((z) => `<li><b>${z.menge == null ? '' : mengenText(alsBedarf(z, faktor))}</b>
     <span>${h(zutaten[z.zutat].name)}${z.hinweis ? ` <span class="klein">(${h(z.hinweis)})</span>` : ''}</span></li>`).join('')}</ul>` : '');
 
-function verbindungsHinweis() {
-  if (gesperrt) {
-    return `<div class="hinweis"><p><b>${h(nutzer?.email ?? 'Dieses Konto')} hat noch keinen Zugriff.</b> Die Adresse muss in den Firestore-Regeln stehen.</p>
-      <div class="reihe"><button class="knopf" data-tat="erneut">Erneut versuchen</button><button class="knopf" data-tat="abmelden">Abmelden</button></div></div>`;
-  }
-  if (nutzer || art === 'gemeinsam') return '';
-  return `<div class="hinweis"><p>Verlauf und Einkaufsliste liegen nur auf diesem Gerät.</p>
-    <button class="knopf" data-tat="anmelden">Mit Google anmelden und teilen</button></div>`;
-}
+const verbindungsHinweis = () => (gesperrt ? `<div class="hinweis"><p><b>Noch nicht gemeinsam.</b> Firebase lässt den Zugriff nicht zu, vermutlich fehlen die Firestore-Regeln. Bis dahin bleibt alles auf diesem Gerät.</p>
+  <button class="knopf" data-tat="erneut">Erneut versuchen</button></div>` : '');
 
 /* ---------- Ansichten ---------- */
 
@@ -185,8 +177,7 @@ function zeigeVerlauf() {
         ${bekannt(v.rezept) ? `<a href="#rezept/${h(v.rezept)}">${h(bekannt(v.rezept))}</a>` : `<span>${h(v.name ?? 'Gelöschtes Gericht')}</span>`}
         <button class="zart" data-tat="verlaufWeg" data-id="${h(v.id)}" aria-label="Eintrag vom ${langesDatum(v.datum)} löschen">${KREUZ}</button></li>`).join('')}</ul>`).join('')
       || '<p class="leer">Noch nichts eingetragen. Öffne ein Gericht und wähle „Als gekocht eintragen“. Auch ein früheres Datum ist möglich.</p>'}
-      ${nutzer && !gesperrt ? `<div class="konto klein"><p>Gemeinsamer Stand, angemeldet als ${h(nutzer.email)}.${unterwegs ? ' Letzte Änderungen werden übertragen, sobald Empfang da ist.' : ''}</p>
-        <button class="knopf" data-tat="abmelden">Abmelden</button></div>` : ''}</div>`;
+      ${art === 'gemeinsam' && !gesperrt ? `<p class="konto klein">Gemeinsamer Stand für alle, die diese App öffnen.${unterwegs ? ' Letzte Änderungen werden übertragen, sobald Empfang da ist.' : ''}</p>` : ''}</div>`;
 }
 
 function gruppiereMonate(eintraege) {
@@ -283,17 +274,6 @@ function beiFehler(code) {
   zeichne();
 }
 
-function beiAnmeldung(neuerNutzer) {
-  nutzer = neuerNutzer;
-  gesperrt = false;
-  if (!nutzer && art === 'gemeinsam') {
-    speicher.vergiss('gemeinsam');
-    [art, bereit, wartend] = ['lokal', false, []];
-    zustand = speicher.laden('lokal');
-  }
-  zeichne();
-}
-
 function beiStand(karten, info) {
   const vorher = zustand;
   const wechsel = art !== 'gemeinsam' || !bereit || gesperrt
@@ -308,7 +288,7 @@ function beiStand(karten, info) {
   if (info.vomServer && speicher.hat('lokal')) nimmLokalesMit();
 }
 
-/** Einmalig nach dem ersten Anmelden: was schon auf dem Gerät lag, wandert in den gemeinsamen Stand. */
+/** Einmalig beim ersten Verbinden: was schon auf dem Gerät lag, wandert in den gemeinsamen Stand. */
 let nimmtMit = false;
 async function nimmLokalesMit() {
   if (nimmtMit) return;
@@ -325,11 +305,6 @@ async function nimmLokalesMit() {
   nimmtMit = false;
 }
 
-const ANMELDEFEHLER = {
-  'auth/popup-blocked': 'Der Browser hat das Anmeldefenster blockiert. Bitte Pop-ups für diese Seite erlauben.',
-  'auth/network-request-failed': 'Keine Verbindung. Bitte später noch einmal anmelden.',
-};
-
 async function kopiere(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -340,24 +315,10 @@ async function kopiere(text) {
 }
 
 const taten = {
-  async anmelden() {
-    if (!cloud) return melde('Die Anmeldung lädt noch. Bitte gleich noch einmal tippen.');
-    try {
-      await cloud.anmelden();
-    } catch ({ code }) {
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-      melde(ANMELDEFEHLER[code] ?? `Die Anmeldung hat nicht geklappt (${code}).`);
-    }
-  },
   erneut() {
     gesperrt = false;
     zeichne();
     cloud.hoereZu();
-  },
-  async abmelden() {
-    if (!navigator.onLine) return melde('Abmelden geht nur mit Verbindung, damit nichts verloren geht.');
-    await cloud.abmelden({ warten: !gesperrt });
-    location.reload();
   },
   filter({ id }) {
     suche.filter = suche.filter.includes(id) ? suche.filter.filter((f) => f !== id) : [...suche.filter, id];
@@ -460,7 +421,10 @@ async function start() {
     ansicht.innerHTML = '<header><h1>Kochbuch</h1></header><div class="inhalt"><p class="leer">Die Rezepte konnten nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.</p></div>';
   }
   if (geladen) {
-    verbinde({ beiAnmeldung, beiStand, beiFehler }).then((c) => { cloud = c; }, console.error);
+    verbinde({ beiStand, beiFehler }).then((c) => {
+      cloud = c;
+      c?.hoereZu(); // erst jetzt, denn beiStand schreibt eventuell sofort über cloud
+    }, console.error);
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
 }

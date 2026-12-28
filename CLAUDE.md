@@ -57,6 +57,8 @@ und der Verlauf zeigt weiterhin den gespeicherten Namen.
 - Gemeinsamer Stand: ein Firestore-Dokument `haushalt/stand`. Geschrieben werden nur einzelne Einträge (`js/abgleich.js`),
   nie der ganze Zustand, sonst überschreiben sich die beiden Handys. Neue Bereiche in `BEREICHE` und in `bereinige()` eintragen.
 - `vendor/firebase.js` nicht von Hand ändern: `werkzeug/firebase-paket.js` anpassen, dann `npm install && npm run firebase-paket`.
-- Abgleich testen: Firebase-Emulator (Auth 9099, Firestore 8085) und `http://localhost:8080/?emulator=name@example.com`.
+- Abgleich testen: Firestore-Emulator auf Port 8085 und `http://localhost:8080/?emulator`. Ohne den Zusatz bleibt die App auf
+  `localhost` rein lokal, damit Tests nie in die echten Daten schreiben.
+- Bewusst ohne Anmeldung. Neue Bereiche müssen auch in `firestore.rules` stehen; der Nutzer veröffentlicht die Regeln selbst.
 - Texte aus Daten oder Eingaben in `js/app.js` immer mit `h()` maskieren.
 - Neue Dateien in `DATEIEN` in `sw.js` eintragen, sonst fehlen sie ohne Empfang.

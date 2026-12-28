@@ -1,24 +1,18 @@
 // Einzige Stelle, die mit Firebase spricht. Alles liegt in einem Dokument: haushalt/stand.
+// Es gibt keine Anmeldung; was erlaubt ist, steht in firestore.rules.
 import { firebaseConfig } from './firebase-config.js';
 
-export async function verbinde({ beiAnmeldung, beiStand, beiFehler }) {
+/** Liefert null, wenn nicht verbunden werden soll. */
+export async function verbinde({ beiStand, beiFehler }) {
+  // Auf dem eigenen Rechner nie in die echten Daten schreiben, nur mit ?emulator in den Emulator.
+  const zuhause = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (zuhause && !new URLSearchParams(location.search).has('emulator')) return null;
+
   const fb = await import('../vendor/firebase.js');
-  const app = fb.initializeApp(firebaseConfig);
-  const auth = fb.initializeAuth(app, {
-    persistence: [fb.indexedDBLocalPersistence, fb.browserLocalPersistence],
-    popupRedirectResolver: fb.browserPopupRedirectResolver,
-  });
-  auth.languageCode = 'de';
-  const db = fb.initializeFirestore(app, {
+  const db = fb.initializeFirestore(fb.initializeApp(firebaseConfig), {
     localCache: fb.persistentLocalCache({ tabManager: fb.persistentMultipleTabManager() }),
   });
-
-  // Nur für Tests auf dem eigenen Rechner: ?emulator=adresse@example.com meldet dort diese Adresse an.
-  const testNutzer = location.hostname === 'localhost' && new URLSearchParams(location.search).get('emulator');
-  if (testNutzer) {
-    fb.connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-    fb.connectFirestoreEmulator(db, 'localhost', 8085);
-  }
+  if (zuhause) fb.connectFirestoreEmulator(db, 'localhost', 8085);
 
   const dokument = fb.doc(db, 'haushalt', 'stand');
   let beende = () => {};
@@ -31,32 +25,8 @@ export async function verbinde({ beiAnmeldung, beiStand, beiFehler }) {
     }, (fehler) => beiFehler(fehler.code));
   };
 
-  fb.onAuthStateChanged(auth, (nutzer) => {
-    beende();
-    beiAnmeldung(nutzer && { email: nutzer.email });
-    if (nutzer) hoereZu();
-  });
-
   return {
     hoereZu,
-    async anmelden() {
-      if (testNutzer) {
-        const ausweis = JSON.stringify({ sub: testNutzer, email: testNutzer, email_verified: true });
-        await fb.signInWithCredential(auth, fb.GoogleAuthProvider.credential(ausweis));
-        return;
-      }
-      const google = new fb.GoogleAuthProvider();
-      google.setCustomParameters({ prompt: 'select_account' });
-      await fb.signInWithPopup(auth, google);
-    },
-    /** Wartet offene Übertragungen ab und löscht danach die Kopie auf diesem Gerät. */
-    async abmelden({ warten }) {
-      if (warten) await fb.waitForPendingWrites(db);
-      beende();
-      await fb.signOut(auth);
-      await fb.terminate(db);
-      await fb.clearIndexedDbPersistence(db).catch(() => {}); // scheitert, wenn ein zweiter Tab offen ist
-    },
     /** Löst sich auf, sobald der Server bestätigt hat. Ohne Empfang wartet Firestore und holt es nach. */
     schreibe(aenderungen) {
       const daten = {};

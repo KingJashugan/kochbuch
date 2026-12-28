@@ -1,4 +1,4 @@
-// Kopie im Browser. "lokal" gilt ohne Anmeldung, "gemeinsam" ist der letzte bekannte Stand aus Firestore,
+// Kopie im Browser. "lokal" gilt, bis Firebase erreichbar ist, "gemeinsam" ist der letzte bekannte Stand aus Firestore,
 // damit die App sofort etwas zeigt.
 import { bereinige } from './zustand.js';
 
