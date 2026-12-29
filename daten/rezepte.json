@@ -8,21 +8,107 @@
     "ernaehrung": "vegetarisch",
     "tags": ["Pasta", "schnell"],
     "hinzugefuegt": "2026-12-28",
-    "quelle": { "name": "KptnCook" },
+    "quelle": {"name": "KptnCook"},
     "zutaten": [
-      { "zutat": "farfalle", "menge": 140, "einheit": "g" },
-      { "zutat": "veganes-hack", "menge": 250, "einheit": "g" },
-      { "zutat": "griechischer-joghurt", "menge": 160, "einheit": "g" },
-      { "zutat": "cherrytomate", "menge": 100, "einheit": "g" },
-      { "zutat": "petersilie", "menge": 10, "einheit": "g" },
-      { "zutat": "zwiebel", "menge": 0.5, "einheit": "Stück", "hinweis": "Gemüsezwiebel" },
-      { "zutat": "knoblauch", "menge": 1, "einheit": "Zehe" },
-      { "zutat": "butter", "menge": 40, "einheit": "g" },
-      { "zutat": "olivenoel", "menge": 1, "einheit": "EL" },
-      { "zutat": "paprikapulver", "menge": 3, "einheit": "TL", "hinweis": "edelsüß" },
-      { "zutat": "zwiebelgranulat", "menge": 1, "einheit": "TL" },
-      { "zutat": "salz" },
-      { "zutat": "pfeffer" }
+      {"zutat": "farfalle", "menge": 140, "einheit": "g"},
+      {"zutat": "veganes-hack", "menge": 250, "einheit": "g"},
+      {"zutat": "griechischer-joghurt", "menge": 160, "einheit": "g"},
+      {"zutat": "cherrytomate", "menge": 100, "einheit": "g"},
+      {"zutat": "petersilie", "menge": 10, "einheit": "g"},
+      {"zutat": "zwiebel", "menge": 0.5, "einheit": "Stück", "hinweis": "Gemüsezwiebel"},
+      {"zutat": "knoblauch", "menge": 1, "einheit": "Zehe"},
+      {"zutat": "butter", "menge": 40, "einheit": "g"},
+      {"zutat": "olivenoel", "menge": 1, "einheit": "EL"},
+      {"zutat": "paprikapulver", "menge": 3, "einheit": "TL", "hinweis": "edelsüß"},
+      {"zutat": "zwiebelgranulat", "menge": 1, "einheit": "TL"},
+      {"zutat": "salz"},
+      {"zutat": "pfeffer"}
+    ]
+  },
+  {
+    "id": "flammkuchen-klassisch",
+    "name": "Flammkuchen klassisch",
+    "portionen": 2,
+    "zeit": 25,
+    "aufwand": "leicht",
+    "ernaehrung": "fleisch",
+    "tags": ["Flammkuchen", "Ofen", "schnell"],
+    "hinzugefuegt": "2026-12-29",
+    "quelle": null,
+    "zutaten": [
+      {"zutat": "flammkuchenteig", "menge": 1, "einheit": "Packung", "hinweis": "ca. 260 g"},
+      {"zutat": "creme-fraiche", "menge": 1, "einheit": "Becher", "hinweis": "200 g"},
+      {"zutat": "speckwuerfel", "menge": 125, "einheit": "g"},
+      {"zutat": "zwiebel", "menge": 2, "einheit": "Stück"},
+      {"zutat": "muskat"},
+      {"zutat": "salz"},
+      {"zutat": "pfeffer"}
+    ],
+    "schritte": [
+      "Ofen auf die Temperatur vorheizen, die auf der Teigpackung steht (meist 200 bis 220 °C Umluft). Zwiebeln in sehr feine Ringe schneiden.",
+      "Teig auf einem Blech ausrollen. Crème fraîche mit Pfeffer, Muskat und wenig Salz verrühren und dünn darauf verstreichen, der Speck salzt mit.",
+      "Zwiebeln und Speckwürfel gleichmäßig verteilen.",
+      "Etwa 12 bis 15 Minuten backen, bis der Rand braun und knusprig ist."
+    ]
+  },
+  {
+    "id": "flammkuchen-ziegenkaese-honig",
+    "name": "Flammkuchen mit Ziegenkäse und Honig",
+    "portionen": 2,
+    "zeit": 25,
+    "aufwand": "leicht",
+    "ernaehrung": "vegetarisch",
+    "tags": ["Flammkuchen", "Ofen", "schnell"],
+    "hinzugefuegt": "2026-12-29",
+    "quelle": null,
+    "zutaten": [
+      {"zutat": "flammkuchenteig", "menge": 1, "einheit": "Packung", "hinweis": "ca. 260 g"},
+      {"zutat": "creme-fraiche", "menge": 1, "einheit": "Becher", "hinweis": "200 g"},
+      {"zutat": "ziegenkaese", "menge": 150, "einheit": "g", "hinweis": "Rolle"},
+      {"zutat": "walnuss", "menge": 40, "einheit": "g"},
+      {"zutat": "rucola", "menge": 50, "einheit": "g"},
+      {"zutat": "zwiebel", "menge": 1, "einheit": "Stück", "hinweis": "rot"},
+      {"zutat": "honig", "menge": 2, "einheit": "EL"},
+      {"zutat": "thymian", "menge": 1, "einheit": "TL"},
+      {"zutat": "salz"},
+      {"zutat": "pfeffer"}
+    ],
+    "schritte": [
+      "Ofen auf die Temperatur vorheizen, die auf der Teigpackung steht (meist 200 bis 220 °C Umluft). Zwiebel in feine Ringe, Ziegenkäse in Scheiben schneiden, Walnüsse grob hacken.",
+      "Teig auf einem Blech ausrollen. Crème fraîche mit Salz und Pfeffer verrühren und dünn darauf verstreichen.",
+      "Zwiebel, Ziegenkäse und Thymian verteilen und etwa 12 bis 15 Minuten backen. Die Walnüsse erst in den letzten 5 Minuten dazugeben, sonst werden sie bitter.",
+      "Mit Honig beträufeln und mit Rucola belegen."
+    ]
+  },
+  {
+    "id": "backofengemuese",
+    "name": "Backofengemüse",
+    "portionen": 2,
+    "zeit": 55,
+    "aufwand": "leicht",
+    "ernaehrung": "vegan",
+    "tags": ["Ofen", "Blech"],
+    "hinzugefuegt": "2026-12-29",
+    "quelle": null,
+    "zutaten": [
+      {"zutat": "kartoffel", "menge": 250, "einheit": "g"},
+      {"zutat": "suesskartoffel", "menge": 250, "einheit": "g"},
+      {"zutat": "karotte", "menge": 2, "einheit": "Stück"},
+      {"zutat": "paprika", "menge": 1, "einheit": "Stück"},
+      {"zutat": "kichererbsen", "menge": 1, "einheit": "Dose", "hinweis": "400 g"},
+      {"zutat": "zwiebel", "menge": 2, "einheit": "Stück"},
+      {"zutat": "knoblauch", "menge": 4, "einheit": "Zehe"},
+      {"zutat": "olivenoel", "menge": 3, "einheit": "EL"},
+      {"zutat": "rosmarin", "menge": 2, "einheit": "TL"},
+      {"zutat": "paprikapulver", "menge": 1, "einheit": "TL"},
+      {"zutat": "salz"},
+      {"zutat": "pfeffer"}
+    ],
+    "schritte": [
+      "Ofen auf 200 °C Umluft vorheizen. Kartoffeln und Karotten in etwa 2 cm große Stücke schneiden, Süßkartoffeln etwas größer, weil sie schneller gar sind. Zwiebeln vierteln, Knoblauch ungeschält lassen.",
+      "Alles außer Paprika und Kichererbsen mit Öl, Rosmarin, Paprikapulver, Salz und Pfeffer mischen und mit etwas Abstand auf dem Blech verteilen. Liegt es zu dicht, dünstet es, statt zu rösten.",
+      "20 Minuten backen. Paprika in Stücken und die abgetropften Kichererbsen untermischen und weitere 15 bis 20 Minuten backen, bis alles gebräunt ist.",
+      "Den weichen Knoblauch aus der Schale drücken und untermischen. Dazu passt ein Joghurt-Dip oder Feta."
     ]
   }
 ]
