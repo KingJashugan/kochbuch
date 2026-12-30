@@ -1,10 +1,9 @@
 rules_version = '2';
 
-// Bewusst ohne Anmeldung: Wer die App öffnet, sieht und ändert denselben Stand.
-// Offen ist nur das eine Dokument der App, und nur in dem Aufbau, den sie benutzt.
+// Zugriff gibt es nur auf das Dokument eures Haushalts. Alles andere ist gesperrt.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /haushalt/stand {
+    match /haushalt/HIER-STEHT-EUER-SCHLUESSEL {
       allow get: if true;
       allow create, update: if gueltig(request.resource.data);
     }

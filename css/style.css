@@ -110,6 +110,7 @@ input[type=date],.eigen input{height:48px;border:1.5px solid var(--linie);border
 .bearbeiten input:not([type=checkbox]),.bearbeiten select{width:100%;height:44px;border:1.5px solid var(--linie);border-radius:10px;background:var(--grund);padding:0 10px;font-size:16px}
 .bearbeiten [data-feld=name]{grid-column:1/3}
 .bearbeiten~p:last-child{padding-bottom:64px}
+pre{overflow-x:auto;font-size:12px;background:var(--flaeche);border-radius:10px;padding:12px}
 .neuzutat{grid-column:1/-1;display:flex;gap:12px;align-items:center}
 .neuzutat label{display:flex;gap:6px;align-items:center;flex:none;min-height:44px}
 .neuzutat input{width:20px;height:20px}

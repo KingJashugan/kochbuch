@@ -2,6 +2,7 @@
 // damit die App sofort etwas zeigt.
 import { bereinige } from './zustand.js';
 import { istDatum } from './datum.js';
+import { istSchluessel } from './haushalt.js';
 
 const SCHLUESSEL = { lokal: 'kochbuch-v1', gemeinsam: 'kochbuch-gemeinsam-v1' };
 
@@ -35,6 +36,28 @@ export function vergiss(art) {
   try {
     localStorage.removeItem(SCHLUESSEL[art]);
   } catch { /* nichts gespeichert, nichts zu löschen */ }
+}
+
+const HAUSHALT = 'kochbuch-haushalt-v1';
+
+export function haushalt() {
+  try {
+    const wert = localStorage.getItem(HAUSHALT);
+    return istSchluessel(wert) ? wert : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Ohne Wert wird der Schlüssel von diesem Gerät entfernt. Liefert false, wenn nichts gespeichert werden darf. */
+export function setzeHaushalt(schluessel) {
+  try {
+    if (schluessel) localStorage.setItem(HAUSHALT, schluessel);
+    else localStorage.removeItem(HAUSHALT);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const SICHERUNGEN = 'kochbuch-sicherungen-v1';

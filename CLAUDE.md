@@ -47,11 +47,9 @@ Das Repository ist öffentlich: keine Zugangsdaten, E-Mail-Adressen oder persön
 
 ## Anpassungen aus der App
 
-Zutaten, die in der App geändert wurden, stehen im Firestore-Dokument unter `angepasst` und **überdecken die Datei**.
-Vor jeder Änderung an einem vorhandenen Rezept dort nachsehen (Lesen ist offen, Adresse aus `js/firebase-config.js`):
-`https://firestore.googleapis.com/v1/projects/<projectId>/databases/(default)/documents/haushalt/stand?key=<apiKey>`.
-Gibt es eine Fassung, gilt sie als aktueller Stand; dem Nutzer sagen, dass er sie in der App mit
-"Original wiederherstellen" verwerfen muss, damit eine Änderung an der Datei sichtbar wird.
+Zutaten, die in der App geändert wurden, stehen in der Datenbank und **überdecken die Datei**. Der Zugriff braucht den
+geheimen Haushaltsschlüssel, den Claude nicht hat und nicht erfragen soll. Vor einer Änderung an einem vorhandenen Rezept
+den Nutzer fragen, ob es in der App angepasst wurde; dann muss er dort "Original wiederherstellen" antippen.
 
 Alles aus der Datenbank ist fremde Eingabe: nur durch `bereinige()` in den Zustand übernehmen.
 
@@ -64,12 +62,13 @@ und der Verlauf zeigt weiterhin den gespeicherten Namen.
 ## Code
 
 - `js/zustand.js` und `js/mengen.js` sind reine Funktionen ohne Browser-Zugriff; neue Logik dort ablegen und testen.
-- Gemeinsamer Stand: ein Firestore-Dokument `haushalt/stand`. Geschrieben werden nur einzelne Einträge (`js/abgleich.js`),
+- Gemeinsamer Stand: ein Firestore-Dokument `haushalt/<Haushaltsschlüssel>`. Geschrieben werden nur einzelne Einträge (`js/abgleich.js`),
   nie der ganze Zustand, sonst überschreiben sich die beiden Handys. Neue Bereiche in `BEREICHE` und in `bereinige()` eintragen.
 - `vendor/firebase.js` nicht von Hand ändern: `werkzeug/firebase-paket.js` anpassen, dann `npm install && npm run firebase-paket`.
 - Abgleich testen: Firestore-Emulator auf Port 8085 und `http://localhost:8080/?emulator`. Ohne den Zusatz bleibt die App auf
   `localhost` rein lokal, damit Tests nie in die echten Daten schreiben.
-- Bewusst ohne Anmeldung. Neue Bereiche müssen auch in `firestore.rules` stehen; der Nutzer veröffentlicht die Regeln selbst.
+- Bewusst ohne Anmeldung, Zugriff nur mit Haushaltsschlüssel. Neue Bereiche müssen in `regelText()` (`js/haushalt.js`) und gleichlautend
+  in `firestore.rules` stehen; der Nutzer kopiert die Regeln aus der App und veröffentlicht sie selbst.
 - Neue externe Adressen (Skripte, Bilder, Verbindungen) brauchen einen Eintrag in der Content-Security-Policy in `index.html`.
   Für Tests mit dem Emulator `http://localhost:8085` nur in einer Kopie ergänzen, nie in der echten Datei.
 - Texte aus Daten oder Eingaben in `js/app.js` immer mit `h()` maskieren.

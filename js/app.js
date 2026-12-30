@@ -7,6 +7,7 @@ import * as speicher from './speicher.js';
 import { ausKarten, gleich, gleicherZustand, unterschied, vereine, wendeAn } from './abgleich.js';
 import { verbinde } from './cloud.js';
 import { anzahl, merke, rueckholung } from './sicherung.js';
+import { liesSchluessel, neuerSchluessel, regelText } from './haushalt.js';
 
 const $ = (auswahl) => document.querySelector(auswahl);
 const h = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -22,6 +23,8 @@ let zutaten = {};
 let datei = { rezepte: [], zutaten: {} }; // wie auf GitHub
 let entwurf = null;     // das Formular beim Anpassen
 const abgelehnt = {};   // Eingaben, die die Datenbank nicht angenommen hat
+const schluessel = speicher.haushalt();
+if (!schluessel) behalteAlsLokal(); // Stand aus der Zeit vor dem Haushaltsschlüssel
 let art = speicher.hat('gemeinsam') ? 'gemeinsam' : 'lokal';
 let zustand = speicher.laden(art);
 let cloud = null;       // erst da, wenn Firebase geladen ist
@@ -65,8 +68,10 @@ const zutatenBlock = (titel, zeilen, faktor) => (zeilen.length ? `<h2>${titel}</
   <ul class="zutaten">${zeilen.map((z) => `<li><b>${z.menge == null ? '' : mengenText(alsBedarf(z, faktor))}</b>
     <span>${h(zutaten[z.zutat].name)}${z.hinweis ? ` <span class="klein">(${h(z.hinweis)})</span>` : ''}</span></li>`).join('')}</ul>` : '');
 
-const verbindungsHinweis = () => (gesperrt ? `<div class="hinweis"><p><b>Noch nicht gemeinsam.</b> Firebase lässt den Zugriff nicht zu, vermutlich fehlen die Firestore-Regeln. Bis dahin bleibt alles auf diesem Gerät.</p>
-  <button class="knopf" data-tat="erneut">Erneut versuchen</button></div>` : '');
+const verbindungsHinweis = () => (gesperrt ? `<div class="hinweis"><p><b>Noch nicht gemeinsam.</b> Firebase lässt den Zugriff nicht zu, vermutlich steht euer Haushaltsschlüssel noch nicht in den Firestore-Regeln. Bis dahin bleibt alles auf diesem Gerät.</p>
+  <div class="reihe"><button class="knopf" data-tat="erneut">Erneut versuchen</button>${location.hash === '#haushalt' ? '' : '<a class="knopf" href="#haushalt">Haushalt ansehen</a>'}</div></div>`
+  : schluessel ? '' : `<div class="hinweis"><p>Verlauf und Einkaufsliste liegen nur auf diesem Gerät.</p>
+  <a class="knopf" href="#haushalt">Gemeinsam nutzen</a></div>`);
 
 /* ---------- Ansichten ---------- */
 
@@ -188,7 +193,8 @@ function zeigeVerlauf() {
         <button class="zart" data-tat="verlaufWeg" data-id="${h(v.id)}" aria-label="Eintrag vom ${langesDatum(v.datum)} löschen">${KREUZ}</button></li>`).join('')}</ul>`).join('')
       || '<p class="leer">Noch nichts eingetragen. Öffne ein Gericht und wähle „Als gekocht eintragen“. Auch ein früheres Datum ist möglich.</p>'}
       ${sicherungsListe()}
-      ${art === 'gemeinsam' && !gesperrt ? `<p class="konto klein">Gemeinsamer Stand für alle, die diese App öffnen.${unterwegs ? ' Letzte Änderungen werden übertragen, sobald Empfang da ist.' : ''}</p>` : ''}</div>`;
+      ${schluessel ? '<p class="konto"><a class="knopf" href="#haushalt">Haushalt und Link</a></p>' : ''}
+      ${art === 'gemeinsam' && !gesperrt ? `<p class="konto klein">Gemeinsamer Stand für euren Haushalt.${unterwegs ? ' Letzte Änderungen werden übertragen, sobald Empfang da ist.' : ''}</p>` : ''}</div>`;
 }
 
 function sicherungsListe() {
@@ -198,6 +204,56 @@ function sicherungsListe() {
     <p class="klein">Holt Verlauf, Rezeptanpassungen und gelöschte Gerichte vom gewählten Tag zurück. Neueres bleibt.</p>
     <ul>${liste.map((s) => `<li><span>${langesDatum(s.datum)} <span class="klein">(${anzahl(s)} ${anzahl(s) === 1 ? 'Eintrag' : 'Einträge'})</span></span>
       <button class="knopf" data-tat="rueckholen" data-id="${s.datum}">Zurückholen</button></li>`).join('')}</ul></details>`;
+}
+
+const haushaltsLink = () => `${location.origin}${location.pathname}#haushalt=${schluessel}`;
+
+function zeigeHaushalt() {
+  ansicht.innerHTML = `<header><h1>Gemeinsam nutzen</h1></header><div class="inhalt">${schluessel ? `
+    ${verbindungsHinweis()}
+    <p>${art === 'gemeinsam' && !gesperrt ? 'Dieses Gerät ist verbunden.' : 'Dieses Gerät hat einen Schlüssel, ist aber noch nicht verbunden.'}</p>
+    <h2>Regeln in Firebase eintragen</h2>
+    <p>Einmalig: In der Firebase Console unter Firestore → Rules alles durch diesen Text ersetzen und veröffentlichen.</p>
+    <button class="knopf voll" data-tat="regelnKopieren">Regeln kopieren</button>
+    <details class="geloescht"><summary>Text anzeigen</summary><pre>${h(regelText(schluessel))}</pre></details>
+    <h2>Zweites Handy verbinden</h2>
+    <p>Schick diesen Link nur an die Person, mit der du kochst. Wer ihn hat, kann alles lesen und ändern.</p>
+    <div class="reihe">${navigator.share ? '<button class="knopf" data-tat="linkTeilen">Link teilen</button>' : ''}
+      <button class="knopf" data-tat="linkKopieren">Link kopieren</button></div>
+    <p class="aktionen"><button class="knopf" data-tat="haushaltVerlassen">Schlüssel von diesem Gerät entfernen</button></p>` : `
+    <h2>Erstes Handy</h2>
+    <p>Legt den geheimen Schlüssel für euren Haushalt an.</p>
+    <button class="knopf voll" data-tat="haushaltNeu">Neuen Haushalt anlegen</button>
+    <h2>Zweites Handy</h2>
+    <p>Öffne den Link, den du bekommen hast, oder füge ihn hier ein.</p>
+    <form class="eigen" data-form="beitreten"><input name="link" id="link" placeholder="Link einfügen" aria-label="Haushalts-Link" autocomplete="off">
+      <button class="knopf">Verbinden</button></form>`}</div>`;
+}
+
+/** Ohne Haushalt gehört ein früher gemeinsamer Stand wieder diesem Gerät, damit nichts verloren geht. */
+function behalteAlsLokal() {
+  if (!speicher.hat('gemeinsam')) return;
+  const gemeinsam = speicher.laden('gemeinsam');
+  if (speicher.speichern('lokal', wendeAn(gemeinsam, vereine(gemeinsam, speicher.laden('lokal'))))) speicher.vergiss('gemeinsam');
+}
+
+/** Schlüssel wechseln heißt neu laden: So hängt keine alte Verbindung mehr dran. */
+function wechsleHaushalt(neu) {
+  behalteAlsLokal();
+  if (!speicher.setzeHaushalt(neu)) return melde('Der Browser erlaubt kein Speichern.');
+  location.hash = neu ? '#haushalt' : '#gerichte';
+  location.reload();
+}
+
+/** Wurde die App über den Haushalts-Link geöffnet, wird der Schlüssel übernommen und aus der Adresse entfernt. */
+function uebernimmLink() {
+  if (!location.hash.startsWith('#haushalt=')) return false;
+  const neu = liesSchluessel(location.hash);
+  history.replaceState(null, '', `${location.pathname}${location.search}#haushalt`);
+  if (!neu || neu === schluessel) return false;
+  if (schluessel && !confirm('Dieses Gerät gehört schon zu einem Haushalt. Zu dem aus dem Link wechseln?')) return false;
+  wechsleHaushalt(neu);
+  return true;
 }
 
 function gruppiereMonate(eintraege) {
@@ -284,7 +340,7 @@ function zeichne() {
   if (bereich === 'bearbeiten' && gleicheSeite && entwurf?.geaendert && $('[data-form=rezept]')) return zeigeZaehler();
   if (bereich !== 'bearbeiten') entwurf = null;
   gezeichnet = location.hash;
-  const eingaben = gleicheSeite ? [...ansicht.querySelectorAll('#eigen,#datum')].map((e) => [e.id, e.value]) : [];
+  const eingaben = gleicheSeite ? [...ansicht.querySelectorAll('#eigen,#datum,#link')].map((e) => [e.id, e.value]) : [];
   const auswahl = f?.matches?.('#eigen,#suche') ? [f.selectionStart, f.selectionEnd] : null;
   const aufgeklappt = gleicheSeite && !!ansicht.querySelector('details[open]');
 
@@ -292,6 +348,7 @@ function zeichne() {
   else if (bereich === 'bearbeiten') zeigeBearbeiten(id);
   else if (bereich === 'einkauf') zeigeEinkauf();
   else if (bereich === 'verlauf') zeigeVerlauf();
+  else if (bereich === 'haushalt') zeigeHaushalt();
   else zeigeGerichte();
 
   for (const [feld, wert] of eingaben) if ($(`#${feld}`)) $(`#${feld}`).value = wert;
@@ -301,7 +358,7 @@ function zeichne() {
     ziel?.focus({ preventScroll: true });
     if (auswahl) ziel?.setSelectionRange(...auswahl);
   }
-  const aktiv = bereich === 'einkauf' || bereich === 'verlauf' ? bereich : 'gerichte';
+  const aktiv = bereich === 'haushalt' ? 'verlauf' : bereich === 'einkauf' || bereich === 'verlauf' ? bereich : 'gerichte';
   for (const a of document.querySelectorAll('nav a')) {
     if (a.hash === `#${aktiv}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -398,12 +455,12 @@ async function nimmLokalesMit() {
   nimmtMit = false;
 }
 
-async function kopiere(text) {
+async function kopiere(text, erfolg = 'Einkaufsliste kopiert') {
   try {
     await navigator.clipboard.writeText(text);
-    melde('Einkaufsliste kopiert');
+    melde(erfolg);
   } catch {
-    melde('Kopieren hat nicht geklappt. Bitte die Liste teilen oder abfotografieren.');
+    melde('Kopieren hat nicht geklappt.');
   }
 }
 
@@ -411,7 +468,7 @@ const taten = {
   erneut() {
     gesperrt = false;
     zeichne();
-    cloud.hoereZu();
+    cloud?.hoereZu();
   },
   zeileDazu() {
     entwurf.zeilen.push(leereZeile());
@@ -429,6 +486,19 @@ const taten = {
     const dazu = sicherung ? rueckholung(zustand, sicherung) : [];
     if (!dazu.length) return melde('Es fehlt nichts aus dieser Sicherung.');
     aendere(wendeAn(zustand, dazu), 'Sicherung zurückgeholt');
+  },
+  haushaltNeu: () => wechsleHaushalt(neuerSchluessel()),
+  haushaltVerlassen() {
+    if (confirm('Schlüssel entfernen? Zum Wiederverbinden brauchst du den Link vom anderen Handy.')) wechsleHaushalt(null);
+  },
+  regelnKopieren: () => kopiere(regelText(schluessel), 'Regeln kopiert'),
+  linkKopieren: () => kopiere(haushaltsLink(), 'Link kopiert'),
+  async linkTeilen() {
+    try {
+      await navigator.share({ url: haushaltsLink() });
+    } catch (fehler) {
+      if (fehler.name !== 'AbortError') await kopiere(haushaltsLink(), 'Link kopiert');
+    }
   },
   original: ({ id }) => aendere(Z.setzeZurueck(zustand, id), 'Original wiederhergestellt'),
   filter({ id }) {
@@ -498,6 +568,10 @@ ansicht.addEventListener('change', (e) => {
 ansicht.addEventListener('submit', (e) => {
   e.preventDefault();
   if (e.target.dataset.form === 'rezept') return speichereFassung(e.target.dataset.id);
+  if (e.target.dataset.form === 'beitreten') {
+    const neu = liesSchluessel(new FormData(e.target).get('link'));
+    return neu ? wechsleHaushalt(neu) : melde('Das ist kein gültiger Haushalts-Link.');
+  }
   const daten = new FormData(e.target);
   if (e.target.dataset.form === 'eigen') {
     e.target.reset(); // sonst stellt zeichne() den eben abgeschickten Text wieder her
@@ -513,7 +587,7 @@ ansicht.addEventListener('submit', (e) => {
   else aendere(neu, `${r.name} eingetragen`);
 });
 
-addEventListener('hashchange', () => { zeichne(); scrollTo(0, 0); ansicht.focus({ preventScroll: true }); });
+addEventListener('hashchange', () => { if (uebernimmLink()) return; zeichne(); scrollTo(0, 0); ansicht.focus({ preventScroll: true }); });
 speicher.beiAenderung(() => {
   if (art !== 'lokal') return;
   zustand = speicher.laden('lokal');
@@ -533,6 +607,7 @@ async function start() {
     ansicht.textContent = 'Bitte öffne das Kochbuch direkt.';
     return;
   }
+  if (uebernimmLink()) return;
   try {
     const lies = async (datei) => {
       const antwort = await fetch(`daten/${datei}`);
@@ -548,7 +623,7 @@ async function start() {
     ansicht.innerHTML = '<header><h1>Kochbuch</h1></header><div class="inhalt"><p class="leer">Die Rezepte konnten nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.</p></div>';
   }
   if (geladen) {
-    verbinde({ beiStand, beiFehler }).then((c) => {
+    verbinde({ schluessel, beiStand, beiFehler }).then((c) => {
       cloud = c;
       c?.hoereZu(); // erst jetzt, denn beiStand schreibt eventuell sofort über cloud
     }, console.error);

@@ -1,9 +1,10 @@
-// Einzige Stelle, die mit Firebase spricht. Alles liegt in einem Dokument: haushalt/stand.
+// Einzige Stelle, die mit Firebase spricht. Alles liegt in einem Dokument: haushalt/<Haushaltsschlüssel>.
 // Es gibt keine Anmeldung; was erlaubt ist, steht in firestore.rules.
 import { firebaseConfig } from './firebase-config.js';
 
 /** Liefert null, wenn nicht verbunden werden soll. */
-export async function verbinde({ beiStand, beiFehler }) {
+export async function verbinde({ schluessel, beiStand, beiFehler }) {
+  if (!schluessel) return null;
   // Auf dem eigenen Rechner nie in die echten Daten schreiben, nur mit ?emulator in den Emulator.
   const zuhause = ['localhost', '127.0.0.1'].includes(location.hostname);
   if (zuhause && !new URLSearchParams(location.search).has('emulator')) return null;
@@ -14,7 +15,7 @@ export async function verbinde({ beiStand, beiFehler }) {
   });
   if (zuhause) fb.connectFirestoreEmulator(db, 'localhost', 8085);
 
-  const dokument = fb.doc(db, 'haushalt', 'stand');
+  const dokument = fb.doc(db, 'haushalt', schluessel);
   let beende = () => {};
   const hoereZu = () => {
     beende();
