@@ -11,3 +11,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      # Die ausgelieferte Firebase-Datei muss genau aus den festgeschriebenen Versionen entstehen.
+      - run: npm ci --no-audit --no-fund
+      - run: npm run firebase-paket
+      - run: git diff --exit-code vendor/

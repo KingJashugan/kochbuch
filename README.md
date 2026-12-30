@@ -17,6 +17,12 @@ Es gibt keine Anmeldung: Alle, die die App öffnen, sehen und ändern denselben 
 
 Den Inhalt von `firestore.rules` in der Firebase Console unter Firestore → Rules einfügen und veröffentlichen.
 
+## Sicherheit
+
+- Ohne Anmeldung kann jeder, der die Adresse der Datenbank kennt, den gemeinsamen Stand lesen und ändern. Keine privaten Angaben eintragen.
+- Werte aus der Datenbank werden vor der Anzeige geprüft; eine Content-Security-Policy lässt nur eigene Dateien zu.
+- Jedes Gerät sichert Verlauf und Anpassungen für 14 Tage (Verlauf → Sicherungen).
+
 ## Aufbau
 
 | Ort | Inhalt |

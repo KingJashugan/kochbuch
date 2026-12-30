@@ -1,6 +1,7 @@
 // Kopie im Browser. "lokal" gilt, bis Firebase erreichbar ist, "gemeinsam" ist der letzte bekannte Stand aus Firestore,
 // damit die App sofort etwas zeigt.
 import { bereinige } from './zustand.js';
+import { istDatum } from './datum.js';
 
 const SCHLUESSEL = { lokal: 'kochbuch-v1', gemeinsam: 'kochbuch-gemeinsam-v1' };
 
@@ -34,6 +35,24 @@ export function vergiss(art) {
   try {
     localStorage.removeItem(SCHLUESSEL[art]);
   } catch { /* nichts gespeichert, nichts zu löschen */ }
+}
+
+const SICHERUNGEN = 'kochbuch-sicherungen-v1';
+
+export function ladeSicherungen() {
+  try {
+    return JSON.parse(localStorage.getItem(SICHERUNGEN))
+      .filter((s) => typeof s?.datum === 'string' && istDatum(s.datum))
+      .map((s) => ({ datum: s.datum, ...bereinige(s) }));
+  } catch {
+    return [];
+  }
+}
+
+export function speichereSicherungen(liste) {
+  try {
+    localStorage.setItem(SICHERUNGEN, JSON.stringify(liste));
+  } catch { /* voller Speicher: dann eben ohne neue Sicherung */ }
 }
 
 /** Meldet Änderungen am lokalen Stand aus einem anderen Tab. */

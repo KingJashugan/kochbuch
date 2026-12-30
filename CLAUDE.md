@@ -70,5 +70,7 @@ und der Verlauf zeigt weiterhin den gespeicherten Namen.
 - Abgleich testen: Firestore-Emulator auf Port 8085 und `http://localhost:8080/?emulator`. Ohne den Zusatz bleibt die App auf
   `localhost` rein lokal, damit Tests nie in die echten Daten schreiben.
 - Bewusst ohne Anmeldung. Neue Bereiche müssen auch in `firestore.rules` stehen; der Nutzer veröffentlicht die Regeln selbst.
+- Neue externe Adressen (Skripte, Bilder, Verbindungen) brauchen einen Eintrag in der Content-Security-Policy in `index.html`.
+  Für Tests mit dem Emulator `http://localhost:8085` nur in einer Kopie ergänzen, nie in der echten Datei.
 - Texte aus Daten oder Eingaben in `js/app.js` immer mit `h()` maskieren.
 - Neue Dateien in `DATEIEN` in `sw.js` eintragen, sonst fehlen sie ohne Empfang.

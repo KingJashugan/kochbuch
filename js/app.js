@@ -6,6 +6,7 @@ import * as Z from './zustand.js';
 import * as speicher from './speicher.js';
 import { ausKarten, gleich, gleicherZustand, unterschied, vereine, wendeAn } from './abgleich.js';
 import { verbinde } from './cloud.js';
+import { anzahl, merke, rueckholung } from './sicherung.js';
 
 const $ = (auswahl) => document.querySelector(auswahl);
 const h = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -186,7 +187,17 @@ function zeigeVerlauf() {
         ${bekannt(v.rezept) ? `<a href="#rezept/${h(v.rezept)}">${h(bekannt(v.rezept))}</a>` : `<span>${h(v.name ?? 'Gelöschtes Gericht')}</span>`}
         <button class="zart" data-tat="verlaufWeg" data-id="${h(v.id)}" aria-label="Eintrag vom ${langesDatum(v.datum)} löschen">${KREUZ}</button></li>`).join('')}</ul>`).join('')
       || '<p class="leer">Noch nichts eingetragen. Öffne ein Gericht und wähle „Als gekocht eintragen“. Auch ein früheres Datum ist möglich.</p>'}
+      ${sicherungsListe()}
       ${art === 'gemeinsam' && !gesperrt ? `<p class="konto klein">Gemeinsamer Stand für alle, die diese App öffnen.${unterwegs ? ' Letzte Änderungen werden übertragen, sobald Empfang da ist.' : ''}</p>` : ''}</div>`;
+}
+
+function sicherungsListe() {
+  const liste = speicher.ladeSicherungen();
+  if (!liste.length) return '';
+  return `<details class="geloescht"><summary>Sicherungen auf diesem Gerät (${liste.length})</summary>
+    <p class="klein">Holt Verlauf, Rezeptanpassungen und gelöschte Gerichte vom gewählten Tag zurück. Neueres bleibt.</p>
+    <ul>${liste.map((s) => `<li><span>${langesDatum(s.datum)} <span class="klein">(${anzahl(s)} ${anzahl(s) === 1 ? 'Eintrag' : 'Einträge'})</span></span>
+      <button class="knopf" data-tat="rueckholen" data-id="${s.datum}">Zurückholen</button></li>`).join('')}</ul></details>`;
 }
 
 function gruppiereMonate(eintraege) {
@@ -364,6 +375,7 @@ function beiStand(karten, info) {
   wartend = [];
   zustand = wendeAn(Z.bereinige(ausKarten(karten)), nachholen);
   speicher.speichern('gemeinsam', zustand);
+  if (info.vomServer) speicher.speichereSicherungen(merke(speicher.ladeSicherungen(), zustand, heute()));
   if (wechsel || !gleicherZustand(vorher, zustand)) zeichne();
   if (nachholen.length) uebertrage(nachholen);
   if (info.vomServer && speicher.hat('lokal')) nimmLokalesMit();
@@ -411,6 +423,12 @@ const taten = {
     entwurf.zeilen.splice(Number(i), 1);
     entwurf.geaendert = true;
     zeigeBearbeiten(entwurf.id);
+  },
+  rueckholen({ id }) {
+    const sicherung = speicher.ladeSicherungen().find((s) => s.datum === id);
+    const dazu = sicherung ? rueckholung(zustand, sicherung) : [];
+    if (!dazu.length) return melde('Es fehlt nichts aus dieser Sicherung.');
+    aendere(wendeAn(zustand, dazu), 'Sicherung zurückgeholt');
   },
   original: ({ id }) => aendere(Z.setzeZurueck(zustand, id), 'Original wiederhergestellt'),
   filter({ id }) {
@@ -510,6 +528,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 async function start() {
+  // Fremde Seiten dürfen die App nicht in einem Rahmen verstecken und so Klicks abfangen.
+  if (window.top !== window.self) {
+    ansicht.textContent = 'Bitte öffne das Kochbuch direkt.';
+    return;
+  }
   try {
     const lies = async (datei) => {
       const antwort = await fetch(`daten/${datei}`);
