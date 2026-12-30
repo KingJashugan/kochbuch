@@ -1,19 +1,18 @@
-// Übersetzt zwischen dem Zustand der App und dem gemeinsamen Firestore-Dokument.
-// Geschrieben werden immer nur einzelne Einträge (Bereich + Kennung). So können beide
-// gleichzeitig abhaken, ohne dass ein Handy die Änderungen des anderen überschreibt.
+// Rechnet mit Zuständen in einzelnen Einträgen (Bereich + Kennung): für "Rückgängig",
+// das Einlesen von Sicherungen und die Übernahme eines früher gemeinsamen Stands.
 
 const BEREICHE = ['verlauf', 'auswahl', 'gekauft', 'eigene', 'geloescht', 'angepasst'];
 const LISTEN = new Set(['verlauf', 'eigene']);
 const objekt = (w) => (w && typeof w === 'object' && !Array.isArray(w) ? w : {});
 
-/** Zustand -> Dokument: Listen werden zu Karten mit der id als Schlüssel. */
+/** Zustand -> Karten: Listen werden zu Karten mit der id als Schlüssel. */
 export function zuKarten(zustand) {
   return Object.fromEntries(BEREICHE.map((b) => [b, LISTEN.has(b)
     ? Object.fromEntries(zustand[b].map(({ id, ...rest }) => [id, rest]))
     : zustand[b]]));
 }
 
-/** Dokument -> Zustand. Die ids beginnen mit der Zeit, deshalb bleibt die Reihenfolge erhalten. */
+/** Karten -> Zustand. Die ids beginnen mit der Zeit, deshalb bleibt die Reihenfolge erhalten. */
 export function ausKarten(karten) {
   const k = objekt(karten);
   return Object.fromEntries(BEREICHE.map((b) => [b, LISTEN.has(b)
@@ -49,7 +48,7 @@ export function wendeAn(zustand, aenderungen) {
   return ausKarten(k);
 }
 
-/** Was beim ersten Verbinden vom Gerät dazukommt. Bei Überschneidungen gilt der gemeinsame Stand. */
+/** Was aus dem zweiten Stand zum ersten dazukommt. Bei Überschneidungen gilt der erste. */
 export function vereine(gemeinsam, lokal) {
   const g = zuKarten(gemeinsam);
   const schonGekocht = new Set(gemeinsam.verlauf.map((v) => `${v.rezept} ${v.datum}`));

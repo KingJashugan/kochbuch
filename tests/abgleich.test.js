@@ -26,7 +26,7 @@ test('Unterschied enthält nur geänderte Einträge, auch Löschungen', () => {
   assert.deepEqual(unterschied(start, structuredClone(start)), []);
 });
 
-test('Rückgängig lässt Änderungen des anderen Handys stehen', () => {
+test('Rückgängig lässt später Dazugekommenes stehen', () => {
   const meins = { ...start, auswahl: {} };
   const zurueck = unterschied(meins, start);
   const inzwischen = wendeAn(meins, [{ bereich: 'gekauft', id: 'salz', wert: { etwas: 1 } }]);

@@ -1,5 +1,5 @@
 // Alles, was sich im Alltag ändert. Jede Funktion gibt einen neuen Zustand zurück,
-// dadurch lässt sich jeder Schritt rückgängig machen und später mit Firestore abgleichen.
+// dadurch lässt sich jeder Schritt rückgängig machen und aus Sicherungen ergänzen.
 import { istDatum } from './datum.js';
 import { ABTEILUNGEN, ERNAEHRUNG } from './rezepte.js';
 import { EINHEITEN, addiere, alsBedarf, deckt, mengenText, ziehAb } from './mengen.js';

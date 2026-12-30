@@ -1,31 +1,23 @@
-// Sicherungen gegen Löschen oder Verfälschen des gemeinsamen Stands. Jedes Gerät behält selbst
-// einen Stand je Tag. Gesichert wird, was sich nicht leicht neu eintippen lässt.
-import { unterschied } from './abgleich.js';
+// Sicherungsdatei: Die Daten liegen nur auf diesem Gerät. Gesichert wird, was sich nicht leicht neu
+// eintippen lässt: Verlauf, Rezeptanpassungen und gelöschte Gerichte, nicht die Einkaufsliste.
+import { vereine } from './abgleich.js';
+import { LEER, bereinige } from './zustand.js';
 
-export const TAGE = 14;
-const DAUERHAFT = ['verlauf', 'angepasst', 'geloescht'];
 export const anzahl = (s) => s.verlauf.length + Object.keys(s.angepasst).length + Object.keys(s.geloescht).length;
 
-export const auszug = (zustand, datum) =>
-  ({ datum, ...Object.fromEntries(DAUERHAFT.map((b) => [b, zustand[b]])) });
+const dauerhaft = ({ verlauf, angepasst, geloescht }) => ({ verlauf, angepasst, geloescht });
 
-/**
- * Höchstens ein Stand je Tag, der neueste zuerst. Verliert der Stand auf einen Schlag mehr als
- * zwei Einträge, bleibt die frühere Sicherung des Tages stehen.
- */
-export function merke(liste, zustand, datum) {
-  const neu = auszug(zustand, datum);
-  if (!anzahl(neu)) return liste;
-  const alt = liste.find((s) => s.datum === datum);
-  if (alt && anzahl(neu) < anzahl(alt) - 2) return liste;
-  return [neu, ...liste.filter((s) => s.datum !== datum)]
-    .sort((a, b) => (a.datum < b.datum ? 1 : -1)).slice(0, TAGE);
+export const alsDatei = (zustand, datum) => JSON.stringify({ app: 'kochbuch', datum, ...dauerhaft(zustand) });
+
+/** Liefert null, wenn der Text keine Sicherung ist. Der Inhalt wird wie jede fremde Eingabe geprüft. */
+export function liesDatei(text) {
+  try {
+    const roh = JSON.parse(text);
+    return roh?.app === 'kochbuch' ? dauerhaft(bereinige(roh)) : null;
+  } catch {
+    return null;
+  }
 }
 
-/** Holt Fehlendes und Verändertes zurück. Was seitdem dazukam, bleibt. */
-export function rueckholung(zustand, sicherung) {
-  const leer = { auswahl: {}, gekauft: {}, eigene: [] };
-  const ziel = { ...leer, verlauf: sicherung.verlauf, angepasst: sicherung.angepasst, geloescht: sicherung.geloescht };
-  const jetzt = { ...leer, verlauf: zustand.verlauf, angepasst: zustand.angepasst, geloescht: zustand.geloescht };
-  return unterschied(jetzt, ziel).filter((a) => a.wert !== undefined);
-}
+/** Änderungen, die Fehlendes ergänzen. Was schon da ist, bleibt, wie es ist. */
+export const ergaenzung = (zustand, sicherung) => vereine(zustand, { ...LEER, ...sicherung });

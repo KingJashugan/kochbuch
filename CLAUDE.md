@@ -47,11 +47,9 @@ Das Repository ist öffentlich: keine Zugangsdaten, E-Mail-Adressen oder persön
 
 ## Anpassungen aus der App
 
-Zutaten, die in der App geändert wurden, stehen in der Datenbank und **überdecken die Datei**. Der Zugriff braucht den
-geheimen Haushaltsschlüssel, den Claude nicht hat und nicht erfragen soll. Vor einer Änderung an einem vorhandenen Rezept
-den Nutzer fragen, ob es in der App angepasst wurde; dann muss er dort "Original wiederherstellen" antippen.
-
-Alles aus der Datenbank ist fremde Eingabe: nur durch `bereinige()` in den Zustand übernehmen.
+Zutaten, die in der App geändert wurden, liegen nur auf dem Gerät und **überdecken dort die Datei**. Andere sehen sie nicht.
+Vor einer Änderung an einem vorhandenen Rezept fragen, ob es in der App angepasst wurde; dann muss dort
+"Original wiederherstellen" angetippt werden. Soll eine Anpassung für alle gelten, gehört sie in `daten/rezepte.json`.
 
 ## Gericht löschen
 
@@ -62,14 +60,9 @@ und der Verlauf zeigt weiterhin den gespeicherten Namen.
 ## Code
 
 - `js/zustand.js` und `js/mengen.js` sind reine Funktionen ohne Browser-Zugriff; neue Logik dort ablegen und testen.
-- Gemeinsamer Stand: ein Firestore-Dokument `haushalt/<Haushaltsschlüssel>`. Geschrieben werden nur einzelne Einträge (`js/abgleich.js`),
-  nie der ganze Zustand, sonst überschreiben sich die beiden Handys. Neue Bereiche in `BEREICHE` und in `bereinige()` eintragen.
-- `vendor/firebase.js` nicht von Hand ändern: `werkzeug/firebase-paket.js` anpassen, dann `npm install && npm run firebase-paket`.
-- Abgleich testen: Firestore-Emulator auf Port 8085 und `http://localhost:8080/?emulator`. Ohne den Zusatz bleibt die App auf
-  `localhost` rein lokal, damit Tests nie in die echten Daten schreiben.
-- Bewusst ohne Anmeldung, Zugriff nur mit Haushaltsschlüssel. Neue Bereiche müssen in `regelText()` (`js/haushalt.js`) und gleichlautend
-  in `firestore.rules` stehen; der Nutzer kopiert die Regeln aus der App und veröffentlicht sie selbst.
+- Bewusst ohne Server, Datenbank und Anmeldung: Der Nutzer pflegt die Daten allein auf einem Gerät, andere sehen nur die Rezepte.
+  Gemeinsamen Stand nicht ohne ausdrücklichen Wunsch wieder einbauen.
+- Alles aus dem Speicher oder einer Sicherungsdatei nur durch `bereinige()` in den Zustand übernehmen.
 - Neue externe Adressen (Skripte, Bilder, Verbindungen) brauchen einen Eintrag in der Content-Security-Policy in `index.html`.
-  Für Tests mit dem Emulator `http://localhost:8085` nur in einer Kopie ergänzen, nie in der echten Datei.
 - Texte aus Daten oder Eingaben in `js/app.js` immer mit `h()` maskieren.
 - Neue Dateien in `DATEIEN` in `sw.js` eintragen, sonst fehlen sie ohne Empfang.

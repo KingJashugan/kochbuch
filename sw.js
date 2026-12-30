@@ -1,9 +1,9 @@
 // Zuerst das Netz, damit neue Rezepte sofort erscheinen. Ohne Empfang (Supermarkt) der letzte Stand.
-const SPEICHER = 'kochbuch-dateien-v1';
+const SPEICHER = 'kochbuch-dateien-v2';
 const DATEIEN = [
   './', 'css/style.css', 'fonts/gabarito.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png',
-  'js/abgleich.js', 'js/anpassen.js', 'js/app.js', 'js/cloud.js', 'js/datum.js', 'js/firebase-config.js', 'js/haushalt.js', 'js/mengen.js', 'js/rezepte.js', 'js/sicherung.js', 'js/speicher.js', 'js/zustand.js',
-  'vendor/firebase.js', 'daten/rezepte.json', 'daten/zutaten.json',
+  'js/abgleich.js', 'js/anpassen.js', 'js/app.js', 'js/datum.js', 'js/mengen.js', 'js/rezepte.js', 'js/sicherung.js', 'js/speicher.js', 'js/zustand.js',
+  'daten/rezepte.json', 'daten/zutaten.json',
 ];
 const WARTEZEIT = 3000;
 

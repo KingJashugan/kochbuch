@@ -1,8 +1,6 @@
-// Kopie im Browser. "lokal" gilt, bis Firebase erreichbar ist, "gemeinsam" ist der letzte bekannte Stand aus Firestore,
-// damit die App sofort etwas zeigt.
+// Speicher im Browser, die einzige Ablage der App. "gemeinsam" ist nur noch ein Rest aus der Zeit mit Datenbank.
 import { bereinige } from './zustand.js';
 import { istDatum } from './datum.js';
-import { istSchluessel } from './haushalt.js';
 
 const SCHLUESSEL = { lokal: 'kochbuch-v1', gemeinsam: 'kochbuch-gemeinsam-v1' };
 
@@ -38,46 +36,30 @@ export function vergiss(art) {
   } catch { /* nichts gespeichert, nichts zu löschen */ }
 }
 
-const HAUSHALT = 'kochbuch-haushalt-v1';
+const GESICHERT = 'kochbuch-gesichert-v1';
 
-export function haushalt() {
+export function letzteSicherung() {
   try {
-    const wert = localStorage.getItem(HAUSHALT);
-    return istSchluessel(wert) ? wert : null;
+    const datum = localStorage.getItem(GESICHERT);
+    return datum && istDatum(datum) ? datum : null;
   } catch {
     return null;
   }
 }
 
-/** Ohne Wert wird der Schlüssel von diesem Gerät entfernt. Liefert false, wenn nichts gespeichert werden darf. */
-export function setzeHaushalt(schluessel) {
+export function merkeSicherung(datum) {
   try {
-    if (schluessel) localStorage.setItem(HAUSHALT, schluessel);
-    else localStorage.removeItem(HAUSHALT);
-    return true;
-  } catch {
-    return false;
-  }
+    localStorage.setItem(GESICHERT, datum);
+  } catch { /* dann zeigt die App weiter "noch nie gesichert" */ }
 }
 
-const SICHERUNGEN = 'kochbuch-sicherungen-v1';
-
-export function ladeSicherungen() {
+/** Entfernt, was nur für die Datenbank gebraucht wurde, vor allem den Haushaltsschlüssel. */
+export function raeumeAuf() {
   try {
-    return JSON.parse(localStorage.getItem(SICHERUNGEN))
-      .filter((s) => typeof s?.datum === 'string' && istDatum(s.datum))
-      .map((s) => ({ datum: s.datum, ...bereinige(s) }));
-  } catch {
-    return [];
-  }
+    for (const alt of ['kochbuch-haushalt-v1', 'kochbuch-sicherungen-v1']) localStorage.removeItem(alt);
+  } catch { /* nichts gespeichert */ }
 }
 
-export function speichereSicherungen(liste) {
-  try {
-    localStorage.setItem(SICHERUNGEN, JSON.stringify(liste));
-  } catch { /* voller Speicher: dann eben ohne neue Sicherung */ }
-}
-
-/** Meldet Änderungen am lokalen Stand aus einem anderen Tab. */
+/** Meldet Änderungen am Stand aus einem anderen Tab. */
 export const beiAenderung = (rueckruf) =>
   addEventListener('storage', (e) => { if (e.key === SCHLUESSEL.lokal) rueckruf(); });
