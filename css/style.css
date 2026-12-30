@@ -20,7 +20,7 @@ h1,h2,h3,nav,.knopf,.neu{font-family:Gabarito,system-ui,sans-serif}
 h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:break-word;hyphens:auto}
 h2{font-size:22px;line-height:1.2;margin:32px 0 6px;font-weight:650}
 h3{font-size:20px;line-height:1.2;margin:0;font-weight:600}
-main{outline:0}
+main,main:focus-visible{outline:0}
 a{color:inherit}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
