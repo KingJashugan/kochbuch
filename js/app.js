@@ -1,9 +1,10 @@
 import { heute, istDatum, langesDatum, vorText } from './datum.js';
-import { alsBedarf, mengenText } from './mengen.js';
-import { FILTER, SORTIERUNG, mitVerlauf, waehleAus } from './rezepte.js';
+import { EINHEITEN, alsBedarf, mengenText } from './mengen.js';
+import { ABTEILUNGEN, ERNAEHRUNG, FILTER, SORTIERUNG, mitVerlauf, waehleAus } from './rezepte.js';
+import { baueFassung, findeZutat, mitAnpassungen } from './anpassen.js';
 import * as Z from './zustand.js';
 import * as speicher from './speicher.js';
-import { ausKarten, gleicherZustand, unterschied, vereine, wendeAn } from './abgleich.js';
+import { ausKarten, gleich, gleicherZustand, unterschied, vereine, wendeAn } from './abgleich.js';
 import { verbinde } from './cloud.js';
 
 const $ = (auswahl) => document.querySelector(auswahl);
@@ -15,8 +16,11 @@ const MINUS = symbol('M5 12h14');
 const HAKEN = symbol('M5 13l4.5 4.5L19 7');
 const KREUZ = symbol('M6 6l12 12M18 6L6 18');
 
-let rezepte = [];
+let rezepte = [];       // wie angezeigt: Datei plus Anpassungen
 let zutaten = {};
+let datei = { rezepte: [], zutaten: {} }; // wie auf GitHub
+let entwurf = null;     // das Formular beim Anpassen
+const abgelehnt = {};   // Eingaben, die die Datenbank nicht angenommen hat
 let art = speicher.hat('gemeinsam') ? 'gemeinsam' : 'lokal';
 let zustand = speicher.laden(art);
 let cloud = null;       // erst da, wenn Firebase geladen ist
@@ -28,6 +32,9 @@ let suche = { suche: '', filter: [], sortierung: 'laengste' };
 let portionen = {}; // im Rezept eingestellt, aber noch nicht geplant
 
 const ansicht = $('#ansicht');
+function wendeFassungenAn() {
+  ({ rezepte, zutaten } = mitAnpassungen(datei.rezepte, datei.zutaten, zustand.angepasst));
+}
 const sichtbar = () => rezepte.filter((r) => !Z.istGeloescht(zustand, r));
 const geloeschte = () => rezepte.filter((r) => Z.istGeloescht(zustand, r));
 const finde = (id) => mitVerlauf(rezepte, zustand.verlauf, heute()).find((r) => r.id === id);
@@ -114,6 +121,8 @@ function zeigeRezept(id) {
         <button class="knopf ${drauf ? '' : 'voll'}" data-tat="planen" data-id="${r.id}">${drauf ? 'Von der Einkaufsliste nehmen' : 'Auf die Einkaufsliste'}</button></div>`}
       ${zutatenBlock('Extra einkaufen', r.zutaten.filter((z) => !zutaten[z.zutat].vorrat), n / r.portionen)}
       ${zutatenBlock(Z.BASICS, r.zutaten.filter((z) => zutaten[z.zutat].vorrat), n / r.portionen)}
+      ${weg ? '' : `<div class="reihe aktionen"><a class="knopf" href="#bearbeiten/${r.id}">Zutaten anpassen</a>
+        ${r.angepasst ? `<button class="knopf" data-tat="original" data-id="${r.id}">Original wiederherstellen</button>` : ''}</div>`}
       ${r.schritte?.length ? `<h2>Zubereitung</h2><ol>${r.schritte.map((s) => `<li>${h(s)}</li>`).join('')}</ol>` : ''}
       ${r.quelle ? `<h2>Zubereitung</h2>${r.quelle.url
     ? `<p>Die Kochschritte stehen im Original.</p><a class="knopf" href="${h(r.quelle.url)}" target="_blank" rel="noopener noreferrer">Bei ${h(r.quelle.name)} öffnen</a>`
@@ -189,6 +198,60 @@ function gruppiereMonate(eintraege) {
   return monate;
 }
 
+/* ---------- Anpassen ---------- */
+
+const ART = { vegan: 'vegan', vegetarisch: 'vegetarisch', fisch: 'mit Fisch', fleisch: 'mit Fleisch' };
+const leereZeile = () => ({ name: '', menge: '', einheit: 'g', abteilung: 'Sonstiges', vorrat: false, hinweis: '' });
+const auswahlListe = (werte, gewaehlt, texte = {}) => werte.map((w) =>
+  `<option value="${h(w)}" ${w === gewaehlt ? 'selected' : ''}>${h(texte[w] ?? w)}</option>`).join('');
+
+function entwurfAus(r) {
+  return {
+    id: r.id, ernaehrung: r.ernaehrung, geaendert: false,
+    zeilen: r.zutaten.map((z) => ({
+      ...leereZeile(), name: zutaten[z.zutat].name, hinweis: z.hinweis ?? '',
+      menge: z.menge == null ? '' : String(Math.round(z.menge * 100) / 100).replace('.', ','),
+      einheit: z.einheit ?? '',
+    })),
+  };
+}
+
+function zeigeBearbeiten(id) {
+  const r = finde(id);
+  if (!r) return zeigeRezept(id);
+  if (abgelehnt[id]) { entwurf = abgelehnt[id]; delete abgelehnt[id]; }
+  if (entwurf?.id !== id || !entwurf.geaendert) entwurf = entwurfAus(r);
+  ansicht.innerHTML = `<header><a class="zurueck" href="#rezept/${r.id}">Abbrechen</a><h1>${h(r.name)}</h1>
+      <p>Mengen für ${r.portionen} ${r.portionen === 1 ? 'Portion' : 'Portionen'}</p></header>
+    <div class="inhalt"><form data-form="rezept" data-id="${r.id}" novalidate>
+      <ul class="bearbeiten">${entwurf.zeilen.map((z, i) => `<li data-i="${i}">
+        <input data-feld="name" list="zutatenliste" value="${h(z.name)}" placeholder="Zutat" aria-label="Zutat ${i + 1}" maxlength="60" autocomplete="off">
+        <button type="button" class="zart" data-tat="zeileWeg" data-i="${i}" aria-label="${h(z.name || `Zeile ${i + 1}`)} entfernen">${KREUZ}</button>
+        <input data-feld="menge" value="${h(z.menge)}" inputmode="decimal" placeholder="Menge" aria-label="Menge ${i + 1}" autocomplete="off">
+        <select data-feld="einheit" aria-label="Einheit ${i + 1}"><option value="">nach Geschmack</option>${auswahlListe(EINHEITEN, z.einheit)}</select>
+        <div class="neuzutat" ${!z.name.trim() || findeZutat(z.name, zutaten) ? 'hidden' : ''}>
+          <select data-feld="abteilung" aria-label="Abteilung der neuen Zutat ${i + 1}">${auswahlListe(ABTEILUNGEN, z.abteilung)}</select>
+          <label><input type="checkbox" data-feld="vorrat" ${z.vorrat ? 'checked' : ''}> Basic</label></div></li>`).join('')}</ul>
+      <datalist id="zutatenliste">${Object.values(zutaten).map((z) => `<option value="${h(z.name)}">`).join('')}</datalist>
+      <p><button type="button" class="knopf" data-tat="zeileDazu">Zutat hinzufügen</button></p>
+      <p><label>Art des Gerichts <select data-feld="ernaehrung">${auswahlListe(ERNAEHRUNG, entwurf.ernaehrung, ART)}</select></label></p>
+      <p class="reihe aktionen"><button class="knopf voll">Speichern</button></p>
+    </form></div>`;
+}
+
+function speichereFassung(id) {
+  const { fassung, fehler } = baueFassung(entwurf.zeilen, entwurf.ernaehrung, zutaten, datei.zutaten);
+  if (fehler) return melde(fehler);
+  const vorlage = datei.rezepte.find((r) => r.id === id);
+  const wieVorlage = gleich(fassung.zutaten, vorlage.zutaten) && fassung.ernaehrung === vorlage.ernaehrung;
+  const neu = wieVorlage ? Z.setzeZurueck(zustand, id) : Z.passeAn(zustand, id, fassung);
+  gemerkt[id] = { ...entwurf, geaendert: true };
+  entwurf = null;
+  location.hash = `#rezept/${id}`;
+  aendere(neu, 'Rezept gespeichert');
+}
+const gemerkt = {};
+
 /* ---------- Ablauf ---------- */
 
 let gezeichnet = '';
@@ -205,12 +268,17 @@ function zeichne() {
 
   // Kommt mitten im Tippen eine Änderung vom anderen Handy, darf die Eingabe nicht verschwinden.
   const gleicheSeite = gezeichnet === location.hash;
+  wendeFassungenAn();
+  // Beim Anpassen darf eine Änderung vom anderen Handy das Formular nicht neu aufbauen.
+  if (bereich === 'bearbeiten' && gleicheSeite && entwurf?.geaendert && $('[data-form=rezept]')) return zeigeZaehler();
+  if (bereich !== 'bearbeiten') entwurf = null;
   gezeichnet = location.hash;
   const eingaben = gleicheSeite ? [...ansicht.querySelectorAll('#eigen,#datum')].map((e) => [e.id, e.value]) : [];
   const auswahl = f?.matches?.('#eigen,#suche') ? [f.selectionStart, f.selectionEnd] : null;
   const aufgeklappt = gleicheSeite && !!ansicht.querySelector('details[open]');
 
   if (bereich === 'rezept') zeigeRezept(id);
+  else if (bereich === 'bearbeiten') zeigeBearbeiten(id);
   else if (bereich === 'einkauf') zeigeEinkauf();
   else if (bereich === 'verlauf') zeigeVerlauf();
   else zeigeGerichte();
@@ -227,6 +295,10 @@ function zeichne() {
     if (a.hash === `#${aktiv}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+  zeigeZaehler();
+}
+
+function zeigeZaehler() {
   const offen = offeneAnzahl(Z.einkaufsliste(zustand, rezepte, zutaten));
   $('#offen').textContent = offen;
   $('#offen').hidden = !offen;
@@ -261,10 +333,19 @@ function aendere(neu, text) {
 /* ---------- Gemeinsamer Stand ---------- */
 
 function uebertrage(aenderungen) {
-  return cloud.schreibe(aenderungen).then(() => true, (fehler) => {
-    beiFehler(fehler.code);
+  const rezeptTeil = aenderungen.filter((a) => a.bereich === 'angepasst');
+  const rest = aenderungen.filter((a) => a.bereich !== 'angepasst');
+  const sende = (teil, beiNein) => (teil.length ? cloud.schreibe(teil).then(() => true, (fehler) => {
+    beiNein(fehler.code, teil);
     return false;
-  });
+  }) : Promise.resolve(true));
+  return Promise.all([sende(rest, beiFehler), sende(rezeptTeil, rezeptAbgelehnt)]).then((ok) => ok.every(Boolean));
+}
+
+function rezeptAbgelehnt(code, teil) {
+  if (code !== 'permission-denied') return beiFehler(code);
+  for (const { id } of teil) if (gemerkt[id]) abgelehnt[id] = gemerkt[id];
+  melde('Nicht gespeichert: In Firebase fehlen die neuen Regeln. Deine Eingaben bleiben im Formular.');
 }
 
 function beiFehler(code) {
@@ -281,7 +362,7 @@ function beiStand(karten, info) {
   [art, bereit, gesperrt, unterwegs] = ['gemeinsam', true, false, info.unterwegs];
   const nachholen = wartend;
   wartend = [];
-  zustand = wendeAn(ausKarten(karten), nachholen);
+  zustand = wendeAn(Z.bereinige(ausKarten(karten)), nachholen);
   speicher.speichern('gemeinsam', zustand);
   if (wechsel || !gleicherZustand(vorher, zustand)) zeichne();
   if (nachholen.length) uebertrage(nachholen);
@@ -320,6 +401,18 @@ const taten = {
     zeichne();
     cloud.hoereZu();
   },
+  zeileDazu() {
+    entwurf.zeilen.push(leereZeile());
+    entwurf.geaendert = true;
+    zeigeBearbeiten(entwurf.id);
+    ansicht.querySelector('.bearbeiten li:last-child [data-feld=name]').focus();
+  },
+  zeileWeg({ i }) {
+    entwurf.zeilen.splice(Number(i), 1);
+    entwurf.geaendert = true;
+    zeigeBearbeiten(entwurf.id);
+  },
+  original: ({ id }) => aendere(Z.setzeZurueck(zustand, id), 'Original wiederhergestellt'),
   filter({ id }) {
     suche.filter = suche.filter.includes(id) ? suche.filter.filter((f) => f !== id) : [...suche.filter, id];
     zeichne();
@@ -363,6 +456,15 @@ ansicht.addEventListener('click', (e) => {
 });
 
 ansicht.addEventListener('input', (e) => {
+  const { feld } = e.target.dataset;
+  if (feld && entwurf) {
+    const zeile = e.target.closest('[data-i]');
+    const ziel = zeile ? entwurf.zeilen[zeile.dataset.i] : entwurf;
+    ziel[feld] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    entwurf.geaendert = true;
+    if (feld === 'name') zeile.querySelector('.neuzutat').hidden = !e.target.value.trim() || !!findeZutat(e.target.value, zutaten);
+    return;
+  }
   if (e.target.id !== 'suche') return;
   suche.suche = e.target.value;
   gerichteListe();
@@ -377,6 +479,7 @@ ansicht.addEventListener('change', (e) => {
 
 ansicht.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (e.target.dataset.form === 'rezept') return speichereFassung(e.target.dataset.id);
   const daten = new FormData(e.target);
   if (e.target.dataset.form === 'eigen') {
     e.target.reset(); // sonst stellt zeichne() den eben abgeschickten Text wieder her
@@ -413,7 +516,8 @@ async function start() {
       if (!antwort.ok) throw new Error(`${datei}: ${antwort.status}`);
       return antwort.json();
     };
-    [rezepte, zutaten] = await Promise.all([lies('rezepte.json'), lies('zutaten.json')]);
+    [datei.rezepte, datei.zutaten] = await Promise.all([lies('rezepte.json'), lies('zutaten.json')]);
+    wendeFassungenAn();
     geladen = true;
     zeichne();
   } catch (fehler) {

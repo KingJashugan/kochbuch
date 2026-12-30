@@ -10,9 +10,11 @@ service cloud.firestore {
     }
 
     function gueltig(d) {
-      return d.keys().hasOnly(['verlauf', 'auswahl', 'gekauft', 'eigene', 'geloescht'])
+      return d.keys().hasOnly(['verlauf', 'auswahl', 'gekauft', 'eigene', 'geloescht', 'angepasst',
+          'bewertung', 'notizen', 'abstimmung'])
         && karte(d, 'verlauf', 5000) && karte(d, 'auswahl', 100) && karte(d, 'gekauft', 500)
-        && karte(d, 'eigene', 200) && karte(d, 'geloescht', 1000);
+        && karte(d, 'eigene', 200) && karte(d, 'geloescht', 1000) && karte(d, 'angepasst', 500)
+        && karte(d, 'bewertung', 1000) && karte(d, 'notizen', 1000) && karte(d, 'abstimmung', 100);
     }
     function karte(d, feld, hoechstens) {
       return d.get(feld, {}) is map && d.get(feld, {}).size() <= hoechstens;

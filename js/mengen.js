@@ -12,7 +12,7 @@ const ZAEHLBAR = {
   Stück: ['Stück', 'Stück'], Dose: ['Dose', 'Dosen'], Glas: ['Glas', 'Gläser'],
   Packung: ['Packung', 'Packungen'], Becher: ['Becher', 'Becher'], Bund: ['Bund', 'Bund'],
   Zehe: ['Zehe', 'Zehen'], Scheibe: ['Scheibe', 'Scheiben'], Prise: ['Prise', 'Prisen'],
-  Handvoll: ['Handvoll', 'Handvoll'],
+  Handvoll: ['Handvoll', 'Handvoll'], Blatt: ['Blatt', 'Blätter'],
 };
 
 export const EINHEITEN = [...Object.keys(UMRECHNUNG), ...Object.keys(ZAEHLBAR)];

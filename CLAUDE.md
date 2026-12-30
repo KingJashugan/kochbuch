@@ -35,7 +35,7 @@ Das Repository ist öffentlich: keine Zugangsdaten, E-Mail-Adressen oder persön
 - `id` nie nachträglich ändern: Verlauf und Einkaufsliste verweisen darauf. Der `name` darf sich ändern.
 - `portionen`: Portionszahl, für die die Mengen gelten.
 - `aufwand`: leicht, mittel, aufwendig. `ernaehrung`: vegan, vegetarisch, fisch, fleisch.
-- `einheit`: g, kg, ml, l, TL, EL, Stück, Dose, Glas, Packung, Becher, Bund, Zehe, Scheibe, Prise, Handvoll.
+- `einheit`: g, kg, ml, l, TL, EL, Stück, Dose, Glas, Packung, Becher, Bund, Zehe, Scheibe, Prise, Handvoll, Blatt.
   Ohne `menge` bedeutet "nach Geschmack".
 - Je Zutat möglichst immer dieselbe Einheit verwenden, weil Stück und Gramm nicht addiert werden.
 - Zutat: `name` (Mehrzahl, wie auf dem Einkaufszettel), `abteilung` (Liste in `js/rezepte.js`), `farbe` (für den Teller),
@@ -44,6 +44,16 @@ Das Repository ist öffentlich: keine Zugangsdaten, E-Mail-Adressen oder persön
 
 **Gerichte aus fremden Quellen (z. B. KptnCook):** nur Name, Zutaten, Mengen, Zeit und eigene Schlagworte übernehmen.
 `quelle: { "name": "KptnCook", "url": "https://..." }` setzen (`url` nur, wenn ein Link vorliegt) und `schritte` weglassen. Keine Originaltexte oder Fotos.
+
+## Anpassungen aus der App
+
+Zutaten, die in der App geändert wurden, stehen im Firestore-Dokument unter `angepasst` und **überdecken die Datei**.
+Vor jeder Änderung an einem vorhandenen Rezept dort nachsehen (Lesen ist offen, Adresse aus `js/firebase-config.js`):
+`https://firestore.googleapis.com/v1/projects/<projectId>/databases/(default)/documents/haushalt/stand?key=<apiKey>`.
+Gibt es eine Fassung, gilt sie als aktueller Stand; dem Nutzer sagen, dass er sie in der App mit
+"Original wiederherstellen" verwerfen muss, damit eine Änderung an der Datei sichtbar wird.
+
+Alles aus der Datenbank ist fremde Eingabe: nur durch `bereinige()` in den Zustand übernehmen.
 
 ## Gericht löschen
 

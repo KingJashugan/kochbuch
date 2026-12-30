@@ -1,7 +1,8 @@
 // Alles, was sich im Alltag ändert. Jede Funktion gibt einen neuen Zustand zurück,
 // dadurch lässt sich jeder Schritt rückgängig machen und später mit Firestore abgleichen.
-import { ABTEILUNGEN } from './rezepte.js';
-import { addiere, alsBedarf, deckt, mengenText, ziehAb } from './mengen.js';
+import { istDatum } from './datum.js';
+import { ABTEILUNGEN, ERNAEHRUNG } from './rezepte.js';
+import { EINHEITEN, addiere, alsBedarf, deckt, mengenText, ziehAb } from './mengen.js';
 
 export const LEER = Object.freeze({
   verlauf: [],   // [{ id, rezept, datum, name }]      name bleibt lesbar, wenn das Gericht wegfällt
@@ -9,15 +10,38 @@ export const LEER = Object.freeze({
   gekauft: {},   // { zutatId: { Größenart: Menge } }  was beim Abhaken gebraucht wurde
   eigene: [],    // [{ id, text, erledigt }]           freie Einträge
   geloescht: {}, // { rezeptId: datum }                in der App gelöschte Gerichte
+  angepasst: {}, // { rezeptId: Fassung }              in der App geänderte Zutaten, siehe anpassen.js
 });
 
+const objekt = (w) => (w && typeof w === 'object' && !Array.isArray(w) ? w : {});
+const istKennung = (t) => typeof t === 'string' && /^[a-z0-9-]{1,80}$/.test(t);
+const istText = (t, laenge = 200) => typeof t === 'string' && t.length <= laenge;
+const istTag = (t) => typeof t === 'string' && istDatum(t);
+const nurGueltige = (w, pruefe) => Object.fromEntries(Object.entries(objekt(w)).filter(([k, v]) => istKennung(k) && pruefe(v)));
+
+const istZeile = (z) => istKennung(z?.zutat)
+  && (z.menge == null || (Number.isFinite(z.menge) && z.menge > 0 && EINHEITEN.includes(z.einheit)))
+  && (z.hinweis == null || istText(z.hinweis));
+const istZutat = (z) => istText(z?.name, 60) && z.name.trim() !== '' && ABTEILUNGEN.includes(z.abteilung)
+  && typeof z.vorrat === 'boolean';
+const istFassung = (f) => ERNAEHRUNG.includes(f?.ernaehrung) && Array.isArray(f.zutaten) && f.zutaten.length > 0
+  && f.zutaten.length <= 60 && f.zutaten.every(istZeile)
+  && Object.entries(objekt(f.neu)).every(([id, z]) => istKennung(id) && istZutat(z));
+
+/**
+ * Die Datenbank ist öffentlich beschreibbar. Alles, was nicht genau die erwartete Form hat,
+ * wird verworfen, bevor es gerechnet oder angezeigt wird.
+ */
 export function bereinige(roh) {
-  const objekt = (w) => (w && typeof w === 'object' && !Array.isArray(w) ? w : {});
-  const liste = (w) => (Array.isArray(w) ? w : []);
   const r = objekt(roh);
+  const liste = (w, pruefe) => (Array.isArray(w) ? w.filter((e) => istKennung(e?.id) && pruefe(e)) : []);
   return {
-    verlauf: liste(r.verlauf), auswahl: objekt(r.auswahl), gekauft: objekt(r.gekauft),
-    eigene: liste(r.eigene), geloescht: objekt(r.geloescht),
+    verlauf: liste(r.verlauf, (v) => istKennung(v.rezept) && istTag(v.datum) && (v.name == null || istText(v.name))),
+    auswahl: nurGueltige(r.auswahl, (a) => Number.isInteger(a?.portionen) && a.portionen >= 1 && a.portionen <= 20 && istTag(a.seit)),
+    gekauft: nurGueltige(r.gekauft, (g) => Object.values(objekt(g)).every(Number.isFinite)),
+    eigene: liste(r.eigene, (e) => istText(e.text) && typeof e.erledigt === 'boolean'),
+    geloescht: nurGueltige(r.geloescht, istTag),
+    angepasst: nurGueltige(r.angepasst, istFassung),
   };
 }
 
@@ -44,6 +68,9 @@ export const stelleWiederHer = (z, rezept) => ({ ...z, geloescht: ohne(z.geloesc
 /** Ein nach dem Löschen neu hinzugefügtes Gericht ist wieder sichtbar. */
 export const istGeloescht = (z, rezept) =>
   Object.hasOwn(z.geloescht, rezept.id) && !(rezept.hinzugefuegt > z.geloescht[rezept.id]);
+
+export const passeAn = (z, rezept, fassung) => ({ ...z, angepasst: { ...z.angepasst, [rezept]: fassung } });
+export const setzeZurueck = (z, rezept) => ({ ...z, angepasst: ohne(z.angepasst, rezept) });
 
 export function bedarfVon(rezept, portionen) {
   const bedarf = {};

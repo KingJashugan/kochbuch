@@ -110,5 +110,26 @@
       "20 Minuten backen. Paprika in Stücken und die abgetropften Kichererbsen untermischen und weitere 15 bis 20 Minuten backen, bis alles gebräunt ist.",
       "Den weichen Knoblauch aus der Schale drücken und untermischen. Dazu passt ein Joghurt-Dip oder Feta."
     ]
+  },
+  {
+    "id": "gnocchi-rote-bete-salbeibutter",
+    "name": "Gnocchi mit karamellisierter Rote Bete und Salbei-Butter",
+    "portionen": 2,
+    "zeit": 25,
+    "ernaehrung": "vegetarisch",
+    "tags": ["Gnocchi", "Ofen"],
+    "hinzugefuegt": "2026-12-30",
+    "quelle": {"name": "KptnCook"},
+    "zutaten": [
+      {"zutat": "gnocchi", "menge": 400, "einheit": "g"},
+      {"zutat": "rote-bete", "menge": 1, "einheit": "Stück", "hinweis": "roh"},
+      {"zutat": "salbei", "menge": 10, "einheit": "Blatt", "hinweis": "frisch"},
+      {"zutat": "walnuss", "menge": 40, "einheit": "g"},
+      {"zutat": "butter", "menge": 45, "einheit": "g"},
+      {"zutat": "olivenoel", "menge": 2, "einheit": "EL"},
+      {"zutat": "honig", "menge": 2, "einheit": "TL"},
+      {"zutat": "salz"},
+      {"zutat": "pfeffer"}
+    ]
   }
 ]

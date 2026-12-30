@@ -2,7 +2,7 @@
 // Geschrieben werden immer nur einzelne Einträge (Bereich + Kennung). So können beide
 // gleichzeitig abhaken, ohne dass ein Handy die Änderungen des anderen überschreibt.
 
-const BEREICHE = ['verlauf', 'auswahl', 'gekauft', 'eigene', 'geloescht'];
+const BEREICHE = ['verlauf', 'auswahl', 'gekauft', 'eigene', 'geloescht', 'angepasst'];
 const LISTEN = new Set(['verlauf', 'eigene']);
 const objekt = (w) => (w && typeof w === 'object' && !Array.isArray(w) ? w : {});
 
